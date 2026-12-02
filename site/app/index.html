@@ -49,6 +49,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.bgc:focus-visib
 .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:#d4d2cb;font-size:14px;display:inline-flex;align-items:center;gap:8px}
 .chip:hover{border-color:#3a3a46}
 .chip.on{background:#2b1512;border-color:#6e2c25;color:#ffb5aa}
+.upd{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:#1d1708;border:1px solid #5a4320;color:#f4dcb0;font-size:14px;flex-wrap:wrap}
+.upd button{min-height:34px;padding:0 14px;border-radius:9px;background:var(--accent);color:#1b1307;font-weight:600;font-size:14px}
+.upd small{color:#bfa77a}
 .nowname{margin-left:auto;color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nowname b{color:var(--text);font-weight:500}
 kbd{font:11px/1 Inter,sans-serif;padding:3px 6px;border-radius:5px;background:#24242c;color:var(--muted)}
@@ -136,6 +139,7 @@ body.output .app{display:none}
         <button class="btn primary" id="exportBtn">Сохранить видео</button>
       </div>
     </header>
+    <div class="upd" id="upd" hidden></div>
     <div class="stage" id="stage"></div>
     <div class="quick">
       <button class="chip" id="blackBtn">Чёрный экран <kbd>B</kbd></button>
@@ -1108,7 +1112,7 @@ const toastEl=$('#toast');let tt;
 function toast(m,ms){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),ms||3200)}
 function applyAspect(){const [a,b]=String(S.aspect||'16/9').split('/').map(Number);const el=$('#stage');el.style.setProperty('--ar',(a/b)||1.7778);el.style.setProperty('--arc',`${a}/${b}`)}
 function commit(p){Object.assign(S,p);stage.apply(S);const save=Object.assign({},S);if(save.bg==='media')save.bg=DEFAULT.bg;store.set('lumen_bg_state',save);bus.post({type:'state',state:S});renderLive()}
-bus.on(d=>{if(d.type==='hello'){if(S.bg==='media'&&media.buf)bus.post({type:'media',buf:media.buf,mime:media.mime,credit:media.credit});bus.post({type:'state',state:S})}else if(d.type==='out-closed'){renderDisplays()}});
+bus.on(d=>{if(d.type==='hello'){if(S.bg==='media'&&media.buf)bus.post({type:'media',buf:media.buf,mime:media.mime,credit:media.credit});bus.post({type:'state',state:S})}else if(d.type==='out-closed'){renderDisplays()}else if(d.type==='upd'){showUpd(d)}});
 applyAspect();stage.apply(S);
 
 function openTab(t){$$('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t))}
@@ -1329,6 +1333,14 @@ async function pxUse(i,download){
 }
 pxShow();
 
+/* ---------- update banner (desktop app) ---------- */
+let updUrl='';
+function showUpd(d){
+  const el=$('#upd');el.hidden=false;
+  if(d.state==='downloading')el.innerHTML=`Загружаю обновление${d.version?' '+esc(d.version):''}… <small>${d.percent||0}%</small>`;
+  else if(d.state==='ready'){el.innerHTML=`Обновление ${esc(d.version||'')} готово. <button id="updGo">Перезапустить и обновить</button><small>или оно установится само при следующем закрытии</small>`;$('#updGo').onclick=()=>NATIVE&&NATIVE.installUpdate()}
+  else if(d.state==='manual'){updUrl=d.url;el.innerHTML=`Вышла новая версия Lumen ${esc(d.version||'')}. <button id="updGo">Скачать</button><small>установи поверх текущей, настройки сохранятся</small>`;$('#updGo').onclick=()=>NATIVE&&NATIVE.openRelease(updUrl)}
+}
 /* ---------- live controls ---------- */
 function renderLive(){
   $('#nowName').innerHTML=S.bg==='media'?('Сейчас: <b>'+esc(media.credit||'своё фото/видео')+'</b>'):`Сейчас: <b>${esc((BGMAP[S.bg]||{}).name||'')}</b>`;

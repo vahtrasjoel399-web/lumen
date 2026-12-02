@@ -101,5 +101,8 @@
       }
     ],
     "afterPack": "build/adhoc.js"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
