@@ -8,5 +8,7 @@ contextBridge.exposeInMainWorld('lumenNative', {
   displays: () => ipcRenderer.invoke('displays'),
   openOutput: (id) => ipcRenderer.invoke('open-output', id),
   closeOutput: () => ipcRenderer.invoke('close-output'),
-  saveFile: (name, buf) => ipcRenderer.invoke('save-file', name, buf)
+  saveFile: (name, buf) => ipcRenderer.invoke('save-file', name, buf),
+  netJson: (url, headers) => ipcRenderer.invoke('net-json', url, headers),
+  netBuf: (url) => ipcRenderer.invoke('net-buf', url)
 });

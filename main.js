@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, dialog, shell, powerSaveBlocker, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, dialog, shell, powerSaveBlocker, Menu, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -71,6 +71,20 @@ ipcMain.handle('save-file', async (e, name, buf) => {
   await fs.promises.writeFile(r.filePath, Buffer.from(buf));
   shell.showItemInFolder(r.filePath);
   return r.filePath;
+});
+
+// network helpers for the Pexels search (avoids browser CORS limits)
+const ALLOWED = /^https:\/\/([a-z0-9.-]*\.pexels\.com|player\.vimeo\.com)\//;
+ipcMain.handle('net-json', async (e, url, headers) => {
+  if (!ALLOWED.test(url)) throw new Error('blocked');
+  const r = await net.fetch(url, { headers: headers || {} });
+  return r.json();
+});
+ipcMain.handle('net-buf', async (e, url) => {
+  if (!ALLOWED.test(url)) throw new Error('blocked');
+  const r = await net.fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return await r.arrayBuffer();
 });
 
 app.whenReady().then(() => {
