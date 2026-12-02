@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen — живые фоны для служения</title>
+<meta name="description" content="Lumen — бесплатная программа с живыми фонами для церкви. 40+ анимированных фонов, свои цвета, бесшовное видео для ProPresenter, вывод на второй экран.">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0807;--ink:#f1ebe0;--muted:#a59c8f;--line:#2a2420;--gold:#e7c07a;--gold2:#fff1cf;--card:#13100d}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
+nav{position:fixed;inset:0 0 auto 0;z-index:20;backdrop-filter:blur(14px);background:rgba(10,8,7,.55);border-bottom:1px solid rgba(255,255,255,.05)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px}
+.logo img{width:30px;height:30px}
+nav ul{display:flex;gap:26px;list-style:none;font-size:15px;color:var(--muted)}
+nav ul a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;font-weight:600;font-size:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);transition:transform .2s,background .2s,border-color .2s}
+.btn:hover{transform:translateY(-1px);border-color:#4a3f35}
+.btn.gold{background:linear-gradient(180deg,#f3d395,#d9a957);color:#1c1306;border-color:transparent;box-shadow:0 10px 40px rgba(231,192,122,.25)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14px;border-radius:11px}
+.btn svg{width:20px;height:20px;flex:none}
+.hero{position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;overflow:hidden;padding:110px 0 60px}
+#bgfx{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(10,8,7,.15),rgba(10,8,7,.85) 75%),linear-gradient(transparent 70%,var(--bg))}
+.hero .wrap{position:relative;z-index:2;text-align:center}
+.pill{display:inline-block;padding:7px 14px;border-radius:99px;border:1px solid rgba(231,192,122,.35);color:var(--gold2);font-size:14px;margin-bottom:26px;background:rgba(0,0,0,.25)}
+h1{font-family:Unbounded,Inter,sans-serif;font-weight:600;font-size:clamp(38px,6.4vw,78px);line-height:1.04;letter-spacing:-.01em;text-wrap:balance;max-width:14ch;margin:0 auto}
+h1 em{font-style:normal;background:linear-gradient(180deg,var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(17px,1.6vw,20px);color:#d9cfbf;max-width:620px;margin:24px auto 0}
+.dl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.sub{color:var(--muted);font-size:14px;margin-top:14px}
+.sub a{text-decoration:underline;text-underline-offset:3px}
+.shot{margin-top:-40px;position:relative;z-index:3}
+.shot img{width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:0 40px 120px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.03);display:block}
+section{padding:clamp(70px,9vw,120px) 0}
+h2{font-family:Unbounded,Inter,sans-serif;font-weight:600;font-size:clamp(28px,3.6vw,44px);line-height:1.1;text-wrap:balance;max-width:20ch}
+.kicker{color:var(--gold);font-size:15px;font-weight:500;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px}
+.card b{display:block;font-size:19px;font-weight:600;margin:14px 0 6px}
+.card p{color:var(--muted);font-size:16px}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(231,192,122,.1);color:var(--gold)}
+.ic svg{width:22px;height:22px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.steps{list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:14px;margin-top:30px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.steps li::before{content:counter(s);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--gold);color:#1c1306;font-weight:700}
+.steps b{display:block;font-weight:600}
+.steps span{color:var(--muted);font-size:16px}
+.loopfig{aspect-ratio:16/10;border-radius:18px;border:1px solid var(--line);background:#0d0a08;position:relative;overflow:hidden}
+.loopfig canvas{position:absolute;inset:0;width:100%;height:100%}
+.loopfig .tag{position:absolute;left:16px;bottom:14px;font-size:14px;color:var(--gold2);background:rgba(0,0,0,.45);padding:6px 10px;border-radius:9px}
+.inst{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:40px}
+.inst .card h3{font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px}
+.inst ol{margin:14px 0 0 20px;color:#d2c8b8;font-size:16px}
+.inst li{margin:6px 0}
+.inst b{display:inline;font-size:inherit;margin:0;color:var(--ink)}
+.cta{text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(231,192,122,.16),transparent 60%);border-top:1px solid var(--line)}
+.cta h2{margin:0 auto}
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.os-mac .win-first{order:2}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.split,.inst{grid-template-columns:1fr}nav ul{display:none}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.shot{margin-top:-20px}.dl .btn{width:100%}.dl{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#top"><img src="assets/icon.png" alt="">Lumen</a>
+  <ul><li><a href="#features">Возможности</a></li><li><a href="#propresenter">ProPresenter</a></li><li><a href="#install">Установка</a></li></ul>
+  <a class="btn gold sm" href="#download">Скачать</a>
+</div></nav>
+
+<header class="hero" id="top">
+  <canvas id="bgfx"></canvas>
+  <div class="wrap" id="download">
+    <span class="pill">Бесплатно · Windows и Mac</span>
+    <h1>Живые фоны <em>для служения</em></h1>
+    <p class="lead">Больше 40 анимированных фонов: свет, кресты, имена Бога, природа. Подбери цвет под свою церковь, сохрани бесшовное видео для ProPresenter или выведи фон прямо на экран.</p>
+    <div class="dl" id="dlBtns">
+      <a class="btn gold win-first" id="dlWin" href="https://github.com/vahtrasjoel399-web/lumen/releases/latest/download/Lumen-Setup.exe">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>Скачать для Windows</a>
+      <a class="btn" id="dlMac" href="https://github.com/vahtrasjoel399-web/lumen/releases/latest/download/Lumen-mac-arm64.dmg">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.2 3-2.5.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-4.3zM14 5.2c.7-.8 1.1-1.9 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>Скачать для Mac</a>
+    </div>
+    <p class="sub">Mac на процессоре Intel? <a href="https://github.com/vahtrasjoel399-web/lumen/releases/latest/download/Lumen-mac-x64.dmg">Скачать эту версию</a> · Или <a href="app/">открыть в браузере</a>, без установки</p>
+  </div>
+</header>
+
+<div class="wrap shot"><img src="assets/app.jpg" alt="Окно программы Lumen: превью фона «Стена имён» и каталог фонов" loading="lazy"></div>
+
+<section id="features"><div class="wrap">
+  <p class="kicker">Возможности</p>
+  <h2>Всё, что нужно медиакоманде, в одной программе</h2>
+  <div class="grid">
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><b>40+ живых фонов</b><p>Лучи, золотой занавес, свечи, горы, вода, LED-стена, неон, галактика и многое другое.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/></svg></div><b>Свои цвета</b><p>10 готовых палитр или любой свой цвет. У каждого фона свои настройки: плотность, форма, скорость.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h13"/></svg></div><b>Стена имён Бога</b><p>Имена плывут кольцами вокруг креста, арки или окна. Список имён можно менять.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></div><b>Бесшовное видео</b><p>Сохраняет фон в MP4 до 4K, петлёй 10–60 секунд без видимого стыка.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="13" height="10" rx="1.5"/><rect x="9" y="10" width="13" height="10" rx="1.5"/></svg></div><b>Вывод на второй экран</b><p>Выбери проектор, ТВ или LED, а управляй с ноутбука. Экран не уснёт посреди служения.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 16.5 5.5 21l2-7.5L2 9h7z"/></svg></div><b>Свои пресеты</b><p>Сохраняй любимые варианты: «Пасха», «Причастие», «Молодёжка» — и включай в один клик.</p></div>
+  </div>
+</div></section>
+
+<section id="propresenter" style="padding-top:0"><div class="wrap split">
+  <div>
+    <p class="kicker">Работает вместе с ProPresenter</p>
+    <h2>Фоны от Lumen, тексты от ProPresenter</h2>
+    <ol class="steps">
+      <li><div><b>Выбери и настрой фон</b><span>Цвет, скорость, форма: всё видно сразу в превью.</span></div></li>
+      <li><div><b>Нажми «Сохранить видео»</b><span>Lumen сделает бесшовный MP4 нужного размера.</span></div></li>
+      <li><div><b>Перетащи файл в ProPresenter</b><span>Поставь его как Background с повтором. Тексты песен лягут поверх.</span></div></li>
+    </ol>
+  </div>
+  <div class="loopfig"><canvas id="loopfx"></canvas><span class="tag">Петля без стыка ∞</span></div>
+</div></section>
+
+<section id="install" style="padding-top:0"><div class="wrap">
+  <p class="kicker">Установка</p>
+  <h2>Первый запуск</h2>
+  <p class="lead" style="margin:16px 0 0;max-width:680px;color:var(--muted)">Программа пока без платной подписи Microsoft и Apple, поэтому при первом запуске система переспросит. Это нормально, так нужно сделать один раз.</p>
+  <div class="inst">
+    <div class="card"><h3>Windows</h3><ol><li>Открой <b>Lumen-Setup.exe</b>.</li><li>Если появилось синее окно «Windows защитила ваш компьютер», нажми «Подробнее», потом «Выполнить в любом случае».</li><li>Пройди установку. Ярлык появится на рабочем столе.</li></ol></div>
+    <div class="card"><h3>Mac</h3><ol><li>Открой скачанный <b>.dmg</b> и перетащи Lumen в «Программы».</li><li>Запусти Lumen. Если Mac пишет, что не может проверить разработчика, открой «Системные настройки» → «Конфиденциальность и безопасность» и нажми «Всё равно открыть».</li><li>Готово, дальше Lumen открывается как обычно.</li></ol></div>
+  </div>
+</div></section>
+
+<section class="cta"><div class="wrap">
+  <h2>Попробуй на этом служении</h2>
+  <div class="dl"><a class="btn gold" href="#download">Скачать Lumen</a><a class="btn" href="app/">Открыть в браузере</a></div>
+</div></section>
+
+<footer><div class="wrap"><span>© Lumen</span><span>Сделано для медиакоманд церквей</span></div></footer>
+
+<script>
+{
+const mac=/Mac/i.test(navigator.platform||navigator.userAgent);
+if(mac){const w=document.getElementById('dlWin'),m=document.getElementById('dlMac');w.classList.remove('gold');m.classList.add('gold');m.parentNode.insertBefore(m,w)}
+const FS=`precision mediump float;uniform vec2 R;uniform float T;uniform float M;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
+void main(){vec2 uv=gl_FragCoord.xy/R;float a=R.x/R.y;float x=uv.x*a;float t=T;vec3 C1=vec3(1.,.66,.29),C2=vec3(1.,.94,.78),BG=vec3(.04,.025,.012);
+if(M<.5){float s=n(vec2(x*9.,t*.18+uv.y*.25))*.5+n(vec2(x*27.,t*.31-uv.y*.5))*.3+n(vec2(x*75.,t*.47+uv.y*.9))*.2;s=pow(s,2.2);s*=.6+.4*(.55+.45*sin(x*38.+n(vec2(x*3.,t*.1))*6.));
+float i=s*(.35+.9*smoothstep(-.1,1.,uv.y))*1.7;gl_FragColor=vec4(BG+C1*i+C2*smoothstep(.55,1.25,i)*.8,1.);}
+else{vec2 p=vec2((uv.x-.5)*a,uv.y);vec2 d=p-vec2(0.,1.3);float r=length(d);vec2 dir=d/r;
+float ry=smoothstep(.32,.95,n(dir*7.+vec2(t*.05,-t*.03))*.55+n(dir*19.+vec2(-t*.08,t*.06))*.3+n(dir*43.+vec2(t*.1,0.))*.15);
+gl_FragColor=vec4(BG*(.6+.6*uv.y)+C1*ry*exp(-max(r-.3,0.)*1.25)*.85+C2*exp(-r*r*1.6)*.35,1.);}}`;
+function fx(id,mode){
+  const c=document.getElementById(id);const gl=c.getContext('webgl',{antialias:false});if(!gl)return;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const l=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+  const uR=gl.getUniformLocation(p,'R'),uT=gl.getUniformLocation(p,'T'),uM=gl.getUniformLocation(p,'M');gl.uniform1f(uM,mode);
+  const size=()=>{const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);c.width=Math.max(2,r.width*d|0);c.height=Math.max(2,r.height*d|0);gl.viewport(0,0,c.width,c.height)};
+  new ResizeObserver(size).observe(c);size();
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let vis=true;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(c);
+  const t0=performance.now();const draw=now=>{if(vis){gl.uniform2f(uR,c.width,c.height);gl.uniform1f(uT,20+(still?0:(now-t0)/1000));gl.drawArrays(gl.TRIANGLES,0,3)}requestAnimationFrame(draw)};requestAnimationFrame(draw);
+}
+fx('bgfx',0);fx('loopfx',1);
+}
+</script>
+</body>
+</html>

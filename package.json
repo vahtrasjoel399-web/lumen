@@ -1,0 +1,105 @@
+{
+  "name": "lumen",
+  "productName": "Lumen",
+  "version": "1.0.0",
+  "description": "Живые фоны для служения",
+  "main": "main.js",
+  "author": "Lumen",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "release": "electron-builder --publish always"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "ee.lumen.backgrounds",
+    "productName": "Lumen",
+    "copyright": "Lumen",
+    "files": [
+      "main.js",
+      "preload.js",
+      "site/app/**/*"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Lumen-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lumen",
+      "runAfterFinish": true,
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp",
+      "installerLanguages": [
+        "ru_RU",
+        "en_US"
+      ],
+      "language": "1049"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.graphics-design",
+      "artifactName": "Lumen-mac-${arch}.${ext}",
+      "identity": null
+    },
+    "dmg": {
+      "title": "Lumen",
+      "background": "build/dmg-background.png",
+      "window": {
+        "width": 640,
+        "height": 400
+      },
+      "contents": [
+        {
+          "x": 180,
+          "y": 210
+        },
+        {
+          "x": 460,
+          "y": 210,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "vahtrasjoel399-web",
+        "repo": "lumen",
+        "releaseType": "release"
+      }
+    ],
+    "afterPack": "build/adhoc.js"
+  }
+}

@@ -1,0 +1,12 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('lumenNative', {
+  isApp: true,
+  platform: process.platform,
+  send: (msg) => ipcRenderer.send('bus', msg),
+  onMessage: (fn) => ipcRenderer.on('bus', (_e, msg) => fn(msg || {})),
+  displays: () => ipcRenderer.invoke('displays'),
+  openOutput: (id) => ipcRenderer.invoke('open-output', id),
+  closeOutput: () => ipcRenderer.invoke('close-output'),
+  saveFile: (name, buf) => ipcRenderer.invoke('save-file', name, buf)
+});
