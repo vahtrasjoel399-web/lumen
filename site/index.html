@@ -4,169 +4,289 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lumen — живые фоны для служения</title>
-<meta name="description" content="Lumen — бесплатная программа с живыми фонами для церкви. 40+ анимированных фонов, свои цвета, бесшовное видео для ProPresenter, вывод на второй экран.">
+<meta name="description" content="Бесплатная программа с живыми фонами для медиакоманды церкви. 41 фон, свои цвета, бесшовное видео для ProPresenter, вывод на второй экран. Windows и Mac.">
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<link href="app/fonts/fonts.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0a0807;--ink:#f1ebe0;--muted:#a59c8f;--line:#2a2420;--gold:#e7c07a;--gold2:#fff1cf;--card:#13100d}
+/* Idea: the page is a sanctuary screen. The hero is the projection screen itself,
+   the headline sits on it like a lyric line, and an operator strip below shows what is live.
+   Night-blue hall, parchment text, candle amber only for actions. Oswald = projector lyrics, Golos Text = body. */
+:root{color-scheme:dark;--hall:#0d1020;--surface:#171b30;--line:#262b45;--ink:#eee8da;--muted:#8e92a6;--candle:#f0b35a;--candle2:#ffd89a}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-a{color:inherit;text-decoration:none}
-.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
-nav{position:fixed;inset:0 0 auto 0;z-index:20;backdrop-filter:blur(14px);background:rgba(10,8,7,.55);border-bottom:1px solid rgba(255,255,255,.05)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{background:var(--hall);color:var(--ink);font:17px/1.6 'Golos Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--candle);outline-offset:3px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(5vw,18px)}
+.d{font-family:Oswald,'Golos Text',sans-serif;font-weight:600;line-height:1.02;letter-spacing:.01em}
+h2.d{font-size:clamp(32px,4.2vw,54px);max-width:18ch;text-wrap:balance}
+p.lead{color:#c9c4b8;max-width:56ch;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 22px;border-radius:12px;font:600 16px/1 'Golos Text',sans-serif;text-decoration:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s}
+.btn:hover{border-color:#3d4366;background:rgba(255,255,255,.09)}
+.btn.main{background:var(--candle);border-color:transparent;color:#21160a}
+.btn.main:hover{background:var(--candle2)}
+.btn svg{width:19px;height:19px;flex:none}
+.screen{position:relative;height:100vh;height:100svh;min-height:600px;display:grid;grid-template-rows:auto 1fr auto;background:#000;overflow:hidden}
+#hero{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .7s ease;pointer-events:none}
+.fade.on{opacity:1}
+.screen::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),transparent 22%,transparent 62%,rgba(5,6,14,.92));pointer-events:none}
+.top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px max(5vw,18px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;text-decoration:none}
 .logo img{width:30px;height:30px}
-nav ul{display:flex;gap:26px;list-style:none;font-size:15px;color:var(--muted)}
-nav ul a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;font-weight:600;font-size:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);transition:transform .2s,background .2s,border-color .2s}
-.btn:hover{transform:translateY(-1px);border-color:#4a3f35}
-.btn.gold{background:linear-gradient(180deg,#f3d395,#d9a957);color:#1c1306;border-color:transparent;box-shadow:0 10px 40px rgba(231,192,122,.25)}
-.btn.sm{min-height:40px;padding:0 16px;font-size:14px;border-radius:11px}
-.btn svg{width:20px;height:20px;flex:none}
-.hero{position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;overflow:hidden;padding:110px 0 60px}
-#bgfx{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(10,8,7,.15),rgba(10,8,7,.85) 75%),linear-gradient(transparent 70%,var(--bg))}
-.hero .wrap{position:relative;z-index:2;text-align:center}
-.pill{display:inline-block;padding:7px 14px;border-radius:99px;border:1px solid rgba(231,192,122,.35);color:var(--gold2);font-size:14px;margin-bottom:26px;background:rgba(0,0,0,.25)}
-h1{font-family:Unbounded,Inter,sans-serif;font-weight:600;font-size:clamp(38px,6.4vw,78px);line-height:1.04;letter-spacing:-.01em;text-wrap:balance;max-width:14ch;margin:0 auto}
-h1 em{font-style:normal;background:linear-gradient(180deg,var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{font-size:clamp(17px,1.6vw,20px);color:#d9cfbf;max-width:620px;margin:24px auto 0}
-.dl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:36px}
-.sub{color:var(--muted);font-size:14px;margin-top:14px}
-.sub a{text-decoration:underline;text-underline-offset:3px}
-.shot{margin-top:-40px;position:relative;z-index:3}
-.shot img{width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:0 40px 120px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.03);display:block}
-section{padding:clamp(70px,9vw,120px) 0}
-h2{font-family:Unbounded,Inter,sans-serif;font-weight:600;font-size:clamp(28px,3.6vw,44px);line-height:1.1;text-wrap:balance;max-width:20ch}
-.kicker{color:var(--gold);font-size:15px;font-weight:500;margin-bottom:14px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:44px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px}
-.card b{display:block;font-size:19px;font-weight:600;margin:14px 0 6px}
-.card p{color:var(--muted);font-size:16px}
-.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(231,192,122,.1);color:var(--gold)}
-.ic svg{width:22px;height:22px}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
-.steps{list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:14px;margin-top:30px}
-.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.steps li::before{content:counter(s);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--gold);color:#1c1306;font-weight:700}
-.steps b{display:block;font-weight:600}
-.steps span{color:var(--muted);font-size:16px}
-.loopfig{aspect-ratio:16/10;border-radius:18px;border:1px solid var(--line);background:#0d0a08;position:relative;overflow:hidden}
-.loopfig canvas{position:absolute;inset:0;width:100%;height:100%}
-.loopfig .tag{position:absolute;left:16px;bottom:14px;font-size:14px;color:var(--gold2);background:rgba(0,0,0,.45);padding:6px 10px;border-radius:9px}
-.inst{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:40px}
-.inst .card h3{font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px}
-.inst ol{margin:14px 0 0 20px;color:#d2c8b8;font-size:16px}
-.inst li{margin:6px 0}
-.inst b{display:inline;font-size:inherit;margin:0;color:var(--ink)}
-.cta{text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(231,192,122,.16),transparent 60%);border-top:1px solid var(--line)}
-.cta h2{margin:0 auto}
-footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px}
+.top nav{display:flex;gap:28px;font-size:15px}
+.top nav a{text-decoration:none;color:#d6d1c4}
+.top nav a:hover{color:#fff}
+.lyric{position:relative;z-index:3;align-self:center;text-align:center;padding:0 max(5vw,18px)}
+.lyric h1{font-size:clamp(54px,10vw,140px);text-transform:uppercase;text-shadow:0 4px 40px rgba(0,0,0,.55)}
+.lyric p{margin:22px auto 0;max-width:40ch;font-size:clamp(17px,1.5vw,20px);color:#e6e0d2;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+.op{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:22px max(5vw,18px) 28px;border-top:1px solid rgba(255,255,255,.08);background:rgba(8,9,20,.55);backdrop-filter:blur(10px)}
+.now{display:flex;align-items:center;gap:14px;font-size:15px;color:#cfcab9;flex-wrap:wrap}
+.now b{color:var(--ink);font-weight:600}
+.live{width:9px;height:9px;border-radius:50%;background:#ff5a4c;box-shadow:0 0 0 4px rgba(255,90,76,.18);flex:none}
+.dots{display:flex;gap:6px}
+.dots button{width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background-size:cover;background-position:center;cursor:pointer;opacity:.6;transition:opacity .2s,border-color .2s}
+.dots button.on{opacity:1;border-color:var(--candle)}
+.get{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.links{display:flex;gap:18px;font-size:14px}
+.links a{color:#cfcab9}
+.notyet{position:relative;z-index:3;margin:0 max(5vw,18px) 18px;padding:12px 16px;border-radius:12px;background:#21180c;border:1px solid #5a4320;color:#f4dcb0;font-size:15px}
+section{padding:clamp(72px,9vw,128px) 0}
+.ghead{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+.arrows{display:flex;gap:8px}
+.arrows button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:20px;cursor:pointer}
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:36px max(5vw,18px) 10px;scroll-padding-left:max(5vw,18px);scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip figure{flex:none;width:min(78vw,400px);scroll-snap-align:start}
+.strip img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;border:1px solid var(--line)}
+.strip figcaption{margin-top:10px;font-size:15px;color:#e2ddd0;line-height:1.35}
+.strip figcaption small{display:block;color:var(--muted);font-size:13px}
+.cats{color:var(--muted);font-size:15px;margin-top:22px}
+.lab{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center}
+.frame{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000;box-shadow:0 0 0 10px #0a0c18,0 0 0 11px var(--line),0 40px 90px rgba(0,0,0,.6)}
+.frame canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{margin-top:28px}
+.ctrl h3{font-size:14px;font-weight:500;color:var(--muted);margin:22px 0 10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:#d6d1c4;font:500 15px 'Golos Text',sans-serif;cursor:pointer}
+.chips button.on{background:var(--ink);color:var(--hall);border-color:transparent}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:44px;height:44px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.sw button.on{border-color:var(--candle)}
+.swname{font-size:15px;color:var(--muted);margin-top:10px}
+.wall{position:relative;border-radius:6px;overflow:hidden}
+.wall img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+.wall .cap{position:absolute;left:0;right:0;bottom:0;padding:clamp(20px,4vw,48px);background:linear-gradient(transparent,rgba(5,6,14,.9))}
+.wall .cap h2{max-width:none}
+.wall .cap p{color:#d6d1c4;max-width:52ch;margin-top:10px}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:44px;list-style:none;counter-reset:s}
+.flow li{counter-increment:s}
+.flow .vis{aspect-ratio:16/10;border-radius:10px;background:var(--surface);border:1px solid var(--line);position:relative;overflow:hidden;display:grid;place-items:center}
+.flow h3{font-size:19px;font-weight:600;margin-top:18px;display:flex;gap:12px;align-items:baseline}
+.flow h3::before{content:counter(s);font-family:Oswald,sans-serif;color:var(--candle);font-size:22px}
+.flow p{color:var(--muted);font-size:16px;margin-top:6px}
+.vis img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.file{display:flex;align-items:center;gap:14px;background:#0c0f1e;border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-width:86%}
+.file i{width:40px;height:48px;border-radius:6px;background:linear-gradient(160deg,#f0b35a,#9a6420);flex:none;position:relative}
+.file i::after{content:"MP4";position:absolute;bottom:6px;left:0;right:0;text-align:center;font:600 10px 'Golos Text';color:#21160a}
+.file b{display:block;font-size:14px;font-weight:600;word-break:break-all}
+.file small{color:var(--muted);font-size:13px}
+.pp{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.pp span{font-family:Oswald,sans-serif;font-weight:500;text-transform:uppercase;font-size:clamp(15px,1.8vw,22px);line-height:1.25;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.pp em{position:absolute;top:10px;left:12px;font-style:normal;font-size:12px;color:#fff;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:6px}
+.also{margin-top:36px;color:#d6d1c4;max-width:62ch;font-size:18px}
+.inst{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:40px}
+.os{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px}
+.os h3{font-size:21px;font-weight:600}
+.os ol{margin:14px 0 0 20px;color:#d6d1c4}
+.os li{margin:8px 0}
+.mock{margin-top:20px;border-radius:8px;padding:16px;font-size:14px}
+.mock.win{background:#0f4ea3;color:#fff}
+.mock.win b{display:block;font-size:17px;font-weight:600;margin-bottom:6px}
+.mock.win u{text-decoration:underline}
+.mock.win .row{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.mock.win .row span{border:1px solid #fff;padding:5px 12px}
+.mock.mac{background:#e9e9ee;color:#222;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mock.mac span{background:#fff;border:1px solid #ccc;border-radius:6px;padding:5px 10px;white-space:nowrap}
+.end{text-align:center;background:radial-gradient(ellipse at 50% 120%,rgba(240,179,90,.18),transparent 60%)}
+.end h2{margin:0 auto}
+.end .get{justify-content:center;margin-top:30px}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.os-mac .win-first{order:2}
-@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.split,.inst{grid-template-columns:1fr}nav ul{display:none}}
-@media(max-width:600px){.grid{grid-template-columns:1fr}.shot{margin-top:-20px}.dl .btn{width:100%}.dl{flex-direction:column}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:900px){.top nav{display:none}.lab,.inst{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.lab .frame{order:-1}}
+@media(max-width:600px){.op{flex-direction:column;align-items:stretch}.get .btn{flex:1 1 100%}.wall img{aspect-ratio:4/5}.lyric h1{font-size:clamp(46px,14vw,80px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fade{transition:none}}
 </style>
 </head>
 <body>
-<nav><div class="wrap">
-  <a class="logo" href="#top"><img src="assets/icon.png" alt="">Lumen</a>
-  <ul><li><a href="#features">Возможности</a></li><li><a href="#propresenter">ProPresenter</a></li><li><a href="#install">Установка</a></li></ul>
-  <a class="btn gold sm" href="#download">Скачать</a>
-</div></nav>
 
-<header class="hero" id="top">
-  <canvas id="bgfx"></canvas>
-  <div class="wrap" id="download">
-    <span class="pill">Бесплатно · Windows и Mac</span>
-    <h1>Живые фоны <em>для служения</em></h1>
-    <p class="lead">Больше 40 анимированных фонов: свет, кресты, имена Бога, природа. Подбери цвет под свою церковь, сохрани бесшовное видео для ProPresenter или выведи фон прямо на экран.</p>
-    <div class="dl" id="dlBtns">
-      <a class="btn gold win-first" id="dlWin" href="https://github.com/vahtrasjoel399-web/lumen/releases/latest/download/Lumen-Setup.exe">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>Скачать для Windows</a>
-      <a class="btn" id="dlMac" href="https://github.com/vahtrasjoel399-web/lumen/releases/latest/download/Lumen-mac-arm64.dmg">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.2 3-2.5.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-4.3zM14 5.2c.7-.8 1.1-1.9 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>Скачать для Mac</a>
+<header class="screen" id="top">
+  <canvas id="hero" aria-hidden="true"></canvas>
+  <div class="fade" id="fade"></div>
+  <div class="top">
+    <a class="logo" href="#top"><img src="assets/icon.png" alt="">Lumen</a>
+    <nav><a href="#backgrounds">Фоны</a><a href="#propresenter">С ProPresenter</a><a href="#install">Установка</a></nav>
+  </div>
+  <div class="lyric">
+    <h1 class="d">Живые фоны<br>для служения</h1>
+    <p>Бесплатная программа для медиакоманды церкви. 41 анимированный фон, свои цвета и бесшовное видео для ProPresenter.</p>
+  </div>
+  <div>
+    <p class="notyet" id="notyet" hidden>Первая версия программы ещё собирается. Пока Lumen можно <a href="app/">открыть в браузере</a>, ничего не устанавливая.</p>
+    <div class="op" id="download">
+      <div class="now"><span class="live"></span><span>На экране: <b id="nowName">Золотой занавес</b></span><div class="dots" id="dots"></div></div>
+      <div class="get">
+        <a class="btn main dl" data-os="win" href="https://github.com/vahtrasjoel399-web/lumen/releases/latest/download/Lumen-Setup.exe"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>Скачать для Windows</a>
+        <a class="btn dl" data-os="mac" href="https://github.com/vahtrasjoel399-web/lumen/releases/latest/download/Lumen-mac-arm64.dmg"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.2 3-2.5.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-4.3zM14 5.2c.7-.8 1.1-1.9 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>Скачать для Mac</a>
+        <span class="links"><a href="app/">Открыть в браузере</a><a class="dl" data-os="intel" href="https://github.com/vahtrasjoel399-web/lumen/releases/latest/download/Lumen-mac-x64.dmg">Mac на Intel</a></span>
+      </div>
     </div>
-    <p class="sub">Mac на процессоре Intel? <a href="https://github.com/vahtrasjoel399-web/lumen/releases/latest/download/Lumen-mac-x64.dmg">Скачать эту версию</a> · Или <a href="app/">открыть в браузере</a>, без установки</p>
   </div>
 </header>
 
-<div class="wrap shot"><img src="assets/app.jpg" alt="Окно программы Lumen: превью фона «Стена имён» и каталог фонов" loading="lazy"></div>
+<section id="backgrounds">
+  <div class="wrap ghead">
+    <div><h2 class="d">41 фон, и каждый можно настроить</h2><p class="lead">Свет, кресты, имена Бога, свечи, горы, вода, неон. У каждого фона свои ползунки: плотность, форма, скорость, размер.</p></div>
+    <div class="arrows"><button id="prevG" aria-label="Назад">←</button><button id="nextG" aria-label="Дальше">→</button></div>
+  </div>
+  <div class="strip" id="strip"></div>
+  <p class="wrap cats">В программе фоны разложены по разделам: свет, символы и формы, слова, природа, абстракция, частицы. Можно поставить и своё фото или видео.</p>
+</section>
 
-<section id="features"><div class="wrap">
-  <p class="kicker">Возможности</p>
-  <h2>Всё, что нужно медиакоманде, в одной программе</h2>
-  <div class="grid">
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><b>40+ живых фонов</b><p>Лучи, золотой занавес, свечи, горы, вода, LED-стена, неон, галактика и многое другое.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/></svg></div><b>Свои цвета</b><p>10 готовых палитр или любой свой цвет. У каждого фона свои настройки: плотность, форма, скорость.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h13"/></svg></div><b>Стена имён Бога</b><p>Имена плывут кольцами вокруг креста, арки или окна. Список имён можно менять.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></div><b>Бесшовное видео</b><p>Сохраняет фон в MP4 до 4K, петлёй 10–60 секунд без видимого стыка.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="13" height="10" rx="1.5"/><rect x="9" y="10" width="13" height="10" rx="1.5"/></svg></div><b>Вывод на второй экран</b><p>Выбери проектор, ТВ или LED, а управляй с ноутбука. Экран не уснёт посреди служения.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 16.5 5.5 21l2-7.5L2 9h7z"/></svg></div><b>Свои пресеты</b><p>Сохраняй любимые варианты: «Пасха», «Причастие», «Молодёжка» — и включай в один клик.</p></div>
+<section style="padding-top:0"><div class="wrap lab">
+  <div>
+    <h2 class="d">Один фон, десять настроений</h2>
+    <p class="lead">Выберите палитру под служение: золото на Рождество, багровый на Страстную неделю, изумруд летом. Или задайте свои три цвета.</p>
+    <div class="ctrl">
+      <h3>Фон</h3>
+      <div class="chips" id="labBg"></div>
+      <h3>Палитра</h3>
+      <div class="sw" id="labPal"></div>
+      <p class="swname" id="palName"></p>
+    </div>
+  </div>
+  <div class="frame"><canvas id="lab" aria-label="Пример фона с выбранной палитрой"></canvas></div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <div class="wall"><img src="assets/bg/names-lg.jpg" alt="Фон «Стена имён»: имена Бога идут кольцами вокруг арки" loading="lazy">
+    <div class="cap"><h2 class="d">Стена имён</h2><p>Имена Бога плывут кольцами вокруг креста, арки, круга или окна. Список имён свой, шрифт и стиль тоже.</p></div>
   </div>
 </div></section>
 
-<section id="propresenter" style="padding-top:0"><div class="wrap split">
-  <div>
-    <p class="kicker">Работает вместе с ProPresenter</p>
-    <h2>Фоны от Lumen, тексты от ProPresenter</h2>
-    <ol class="steps">
-      <li><div><b>Выбери и настрой фон</b><span>Цвет, скорость, форма: всё видно сразу в превью.</span></div></li>
-      <li><div><b>Нажми «Сохранить видео»</b><span>Lumen сделает бесшовный MP4 нужного размера.</span></div></li>
-      <li><div><b>Перетащи файл в ProPresenter</b><span>Поставь его как Background с повтором. Тексты песен лягут поверх.</span></div></li>
-    </ol>
-  </div>
-  <div class="loopfig"><canvas id="loopfx"></canvas><span class="tag">Петля без стыка ∞</span></div>
+<section id="propresenter" style="padding-top:0"><div class="wrap">
+  <h2 class="d">Lumen рисует фон, ProPresenter ставит текст</h2>
+  <p class="lead">Связка работает с любой версией ProPresenter. Тексты песен вы ведёте как обычно.</p>
+  <ol class="flow">
+    <li><div class="vis"><img src="assets/bg/curtain.jpg" alt="" loading="lazy"></div><h3>Настройте фон</h3><p>Цвет, скорость и форма меняются сразу в превью.</p></li>
+    <li><div class="vis"><div class="file"><i></i><div><b>Lumen_curtain_1080p_20s.mp4</b><small>бесшовная петля, до 4K</small></div></div></div><h3>Сохраните видео</h3><p>Одна кнопка. Стык петли не виден, можно крутить весь вечер.</p></li>
+    <li><div class="vis"><img src="assets/bg/curtain.jpg" alt="" loading="lazy"><div class="pp"><em>ProPresenter</em><span>Ты свет в моей ночи,<br>Ты голос в тишине</span></div></div><h3>Поставьте в ProPresenter</h3><p>Перетащите файл в Media Bin, выберите Background и включите повтор.</p></li>
+  </ol>
+  <p class="also">Нужен фон без текста на боковых экранах, сцене или LED? Lumen сам выводит фон на любой подключённый экран, а управлять можно с ноутбука.</p>
 </div></section>
 
 <section id="install" style="padding-top:0"><div class="wrap">
-  <p class="kicker">Установка</p>
-  <h2>Первый запуск</h2>
-  <p class="lead" style="margin:16px 0 0;max-width:680px;color:var(--muted)">Программа пока без платной подписи Microsoft и Apple, поэтому при первом запуске система переспросит. Это нормально, так нужно сделать один раз.</p>
+  <h2 class="d">Первый запуск</h2>
+  <p class="lead">Программа пока без платной подписи Microsoft и Apple, поэтому при первом запуске система переспросит. Это делается один раз.</p>
   <div class="inst">
-    <div class="card"><h3>Windows</h3><ol><li>Открой <b>Lumen-Setup.exe</b>.</li><li>Если появилось синее окно «Windows защитила ваш компьютер», нажми «Подробнее», потом «Выполнить в любом случае».</li><li>Пройди установку. Ярлык появится на рабочем столе.</li></ol></div>
-    <div class="card"><h3>Mac</h3><ol><li>Открой скачанный <b>.dmg</b> и перетащи Lumen в «Программы».</li><li>Запусти Lumen. Если Mac пишет, что не может проверить разработчика, открой «Системные настройки» → «Конфиденциальность и безопасность» и нажми «Всё равно открыть».</li><li>Готово, дальше Lumen открывается как обычно.</li></ol></div>
+    <div class="os"><h3>Windows</h3>
+      <ol><li>Откройте Lumen-Setup.exe.</li><li>Появится синее окно. Нажмите «Подробнее», затем «Выполнить в любом случае».</li><li>Пройдите установку, ярлык появится на рабочем столе.</li></ol>
+      <div class="mock win" aria-hidden="true"><b>Windows защитила ваш компьютер</b>Фильтр SmartScreen предотвратил запуск неопознанного приложения. <u>Подробнее</u><div class="row"><span>Выполнить в любом случае</span></div></div>
+    </div>
+    <div class="os"><h3>Mac</h3>
+      <ol><li>Откройте .dmg и перетащите Lumen в «Программы».</li><li>Если Mac не даёт открыть, зайдите в «Системные настройки» → «Конфиденциальность и безопасность».</li><li>Нажмите «Всё равно открыть». Дальше Lumen запускается как обычно.</li></ol>
+      <div class="mock mac" aria-hidden="true">Приложение «Lumen» заблокировано<span>Всё равно открыть</span></div>
+    </div>
   </div>
 </div></section>
 
-<section class="cta"><div class="wrap">
-  <h2>Попробуй на этом служении</h2>
-  <div class="dl"><a class="btn gold" href="#download">Скачать Lumen</a><a class="btn" href="app/">Открыть в браузере</a></div>
+<section class="end"><div class="wrap">
+  <h2 class="d">Поставьте Lumen к этому воскресенью</h2>
+  <div class="get">
+    <a class="btn main" href="#download">Скачать бесплатно</a>
+    <a class="btn" href="app/">Открыть в браузере</a>
+  </div>
 </div></section>
 
-<footer><div class="wrap"><span>© Lumen</span><span>Сделано для медиакоманд церквей</span></div></footer>
+<footer><div class="wrap"><span>© Lumen</span><span>Для медиакоманд церквей</span></div></footer>
 
 <script>
 {
-const mac=/Mac/i.test(navigator.platform||navigator.userAgent);
-if(mac){const w=document.getElementById('dlWin'),m=document.getElementById('dlMac');w.classList.remove('gold');m.classList.add('gold');m.parentNode.insertBefore(m,w)}
-const FS=`precision mediump float;uniform vec2 R;uniform float T;uniform float M;
-float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
-void main(){vec2 uv=gl_FragCoord.xy/R;float a=R.x/R.y;float x=uv.x*a;float t=T;vec3 C1=vec3(1.,.66,.29),C2=vec3(1.,.94,.78),BG=vec3(.04,.025,.012);
-if(M<.5){float s=n(vec2(x*9.,t*.18+uv.y*.25))*.5+n(vec2(x*27.,t*.31-uv.y*.5))*.3+n(vec2(x*75.,t*.47+uv.y*.9))*.2;s=pow(s,2.2);s*=.6+.4*(.55+.45*sin(x*38.+n(vec2(x*3.,t*.1))*6.));
-float i=s*(.35+.9*smoothstep(-.1,1.,uv.y))*1.7;gl_FragColor=vec4(BG+C1*i+C2*smoothstep(.55,1.25,i)*.8,1.);}
-else{vec2 p=vec2((uv.x-.5)*a,uv.y);vec2 d=p-vec2(0.,1.3);float r=length(d);vec2 dir=d/r;
-float ry=smoothstep(.32,.95,n(dir*7.+vec2(t*.05,-t*.03))*.55+n(dir*19.+vec2(-t*.08,t*.06))*.3+n(dir*43.+vec2(t*.1,0.))*.15);
-gl_FragColor=vec4(BG*(.6+.6*uv.y)+C1*ry*exp(-max(r-.3,0.)*1.25)*.85+C2*exp(-r*r*1.6)*.35,1.);}}`;
-function fx(id,mode){
-  const c=document.getElementById(id);const gl=c.getContext('webgl',{antialias:false});if(!gl)return;
-  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
-  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);gl.useProgram(p);
+const $=s=>document.querySelector(s);
+const isMac=/Mac/i.test(navigator.platform||navigator.userAgent);
+if(isMac){const w=$('.dl[data-os=win]'),m=$('.dl[data-os=mac]');w.classList.remove('main');m.classList.add('main');m.parentNode.insertBefore(m,w)}
+fetch('https://api.github.com/repos/vahtrasjoel399-web/lumen/releases/latest').then(r=>r.status===404?{none:true}:(r.ok?r.json():null)).then(rel=>{
+  if(!rel)return;const assets=rel.assets||[];
+  if(rel.none||!assets.length){
+    $('#notyet').hidden=false;
+    document.querySelectorAll('.dl').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();$('#notyet').hidden=false;$('#notyet').scrollIntoView({block:'center',behavior:'smooth'})}));
+    return;
+  }
+  const find=re=>(assets.find(a=>re.test(a.name))||{}).browser_download_url;
+  const map={win:find(/\.exe$/i),mac:find(/arm64\.dmg$/i),intel:find(/x64\.dmg$/i)};
+  document.querySelectorAll('.dl').forEach(a=>{if(map[a.dataset.os])a.href=map[a.dataset.os]});
+}).catch(()=>{});
+
+const G=[['curtain','Золотой занавес','Свет'],['glowcross','Светящийся крест','Символы'],['names','Стена имён','Слова'],['candles','Свечи','Частицы'],['mountains','Горы в дымке','Природа'],['ledwall','LED-стена','Свет'],['aurora','Сияние','Природа'],['underwater','Под водой','Природа'],['neon','Неоновые фигуры','Символы'],['ink','Акварель','Абстракция'],['planet','Планета','Природа'],['shattered','Расколотое солнце','Свет'],['prism','Призма','Свет'],['wordpattern','Узор из слов','Слова']];
+$('#strip').innerHTML=G.map(([id,n,c])=>`<figure><img src="assets/bg/${id}.jpg" alt="Фон «${n}»" loading="lazy"><figcaption>${n}<small>${c}</small></figcaption></figure>`).join('');
+const strip=$('#strip'),stepG=d=>strip.scrollBy({left:d*(strip.querySelector('figure').offsetWidth+16),behavior:'smooth'});
+$('#prevG').onclick=()=>stepG(-1);$('#nextG').onclick=()=>stepG(1);
+strip.tabIndex=0;strip.setAttribute('aria-label','Галерея фонов');strip.addEventListener('keydown',e=>{if(e.key==='ArrowRight')stepG(1);if(e.key==='ArrowLeft')stepG(-1)});
+
+const HEAD=`precision mediump float;uniform vec2 R;uniform float T;uniform vec3 C1,C2,BG;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),u.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),u.x),u.y);}
+float box(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+vec3 lit(float i){return BG+C1*i+C2*smoothstep(.55,1.25,i)*.8;}
+`;
+const SH={
+curtain:`void main(){vec2 uv=gl_FragCoord.xy/R;float a=R.x/R.y;float x=uv.x*a;float t=T;float s=noise(vec2(x*9.,t*.18+uv.y*.25))*.5+noise(vec2(x*27.,t*.31-uv.y*.5))*.3+noise(vec2(x*75.,t*.47+uv.y*.9))*.2;s=pow(s,2.2);s*=mix(1.,.55+.45*sin(x*38.+noise(vec2(x*3.,t*.1))*6.),.5);vec3 c=lit(s*(.35+.9*smoothstep(-.1,1.,uv.y))*1.7);c*=.55+.45*smoothstep(1.25,.35,length((uv-.5)*vec2(a*.7,1.)));gl_FragColor=vec4(c,1.);}`,
+rays:`void main(){vec2 uv=gl_FragCoord.xy/R;float a=R.x/R.y;float t=T;vec2 p=vec2((uv.x-.5)*a,uv.y);vec2 d=p-vec2(0.,1.3);float r=length(d);vec2 dir=d/r;float ry=smoothstep(.32,.95,noise(dir*7.+vec2(t*.05,-t*.03))*.55+noise(dir*19.+vec2(-t*.08,t*.06))*.3+noise(dir*43.+vec2(t*.1,0.))*.15);gl_FragColor=vec4(BG*(.6+.6*uv.y)+C1*ry*exp(-max(r-.3,0.)*1.25)*.85+C2*exp(-r*r*1.6)*.35,1.);}`,
+cross:`void main(){vec2 uv=gl_FragCoord.xy/R;float t=T;vec2 q=(gl_FragCoord.xy-.5*R)/R.y;float c=min(box(q-vec2(0.,-.06),vec2(.012,.3)),box(q-vec2(0.,.1),vec2(.11,.012)));float pu=.85+.15*sin(t*1.1);vec3 col=BG*(.6+.6*uv.y)+C1*exp(-max(c,0.)*7.)*.5*pu+C2*exp(-max(c,0.)*55.)*1.2+C2*smoothstep(.002,-.002,c);float r=length(q);vec2 dir=q/max(r,1e-4);col+=C1*smoothstep(.45,1.,noise(dir*5.+t*.05))*exp(-r*2.)*.3;gl_FragColor=vec4(col,1.);}`,
+aurora:`void main(){vec2 uv=gl_FragCoord.xy/R;float a=R.x/R.y;float t=T;float x=uv.x*a;vec3 col=mix(BG,BG*2.+.01,uv.y);for(int i=0;i<4;i++){float fi=float(i);float y0=.42+fi*.07+.09*sin(x*1.3+t*.17+fi*1.7)+.06*(noise(vec2(x*2.2+fi*5.,t*.12))-.5);float d=uv.y-y0;float cu=smoothstep(-.015,.01,d)*exp(-max(d,0.)*(5.5-fi*.6));float st=.45+.55*noise(vec2(x*26.+fi*9.,t*.35+fi));col+=mix(C1,C2,fi/3.)*cu*st*.55;}gl_FragColor=vec4(col,1.);}`,
+led:`void main(){float t=T;float n=28.;float a=R.x/R.y;vec2 g=gl_FragCoord.xy/R.y*n;vec2 id=floor(g);vec2 f=fract(g)-.5;vec2 c=vec2(id.x/n/a,id.y/n);float w=smoothstep(.2,1.,.5+.5*sin(c.x*8.+t*1.2+sin(c.y*5.+t*.7)*1.5));float d=length(f);float dt=smoothstep(.36,.3,d);gl_FragColor=vec4(BG+(C1*(.07+w*.9)+C2*pow(w,6.)*.8)*dt+C1*exp(-d*6.)*w*.15,1.);}`
+};
+const PAL={gold:['Золото','#ffa94a','#fff0c8','#0d0703'],crimson:['Багровый','#ff3348','#ffc4b4','#0d0204'],navy:['Синий','#4f7dff','#c4d8ff','#02040e'],emerald:['Изумруд','#1fd197','#d0ffec','#010a07'],violet:['Фиолет','#9a5cff','#ffb8f2','#07031a'],sunrise:['Рассвет','#ff6a2b','#ffd56e','#120406'],ice:['Лёд','#33d0ff','#e8fbff','#010810'],rose:['Роза','#ff5fa2','#ffd3e8','#12030a'],silver:['Серебро','#b8c4da','#ffffff','#06070b'],night:['Ночь','#5b6cff','#ffd27a','#04051a']};
+const v3=h=>{const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function engine(canvas,maxW){
+  const gl=canvas.getContext('webgl',{antialias:false});if(!gl)return null;
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  const l=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
-  const uR=gl.getUniformLocation(p,'R'),uT=gl.getUniformLocation(p,'T'),uM=gl.getUniformLocation(p,'M');gl.uniform1f(uM,mode);
-  const size=()=>{const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);c.width=Math.max(2,r.width*d|0);c.height=Math.max(2,r.height*d|0);gl.viewport(0,0,c.width,c.height)};
-  new ResizeObserver(size).observe(c);size();
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let vis=true;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(c);
-  const t0=performance.now();const draw=now=>{if(vis){gl.uniform2f(uR,c.width,c.height);gl.uniform1f(uT,20+(still?0:(now-t0)/1000));gl.drawArrays(gl.TRIANGLES,0,3)}requestAnimationFrame(draw)};requestAnimationFrame(draw);
+  const progs={},sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+  const get=k=>{if(progs[k])return progs[k];const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,HEAD+SH[k]));gl.linkProgram(p);
+    const u={};['R','T','C1','C2','BG'].forEach(n=>u[n]=gl.getUniformLocation(p,n));return progs[k]={p,u}};
+  const st={k:'curtain',pal:'gold',vis:true};
+  const size=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5),w=r.width*d,h=r.height*d,s=Math.min(1,maxW/Math.max(w,1));canvas.width=Math.max(2,w*s|0);canvas.height=Math.max(2,h*s|0)};
+  const ro=new ResizeObserver(size);ro.observe(canvas);size();
+  const io=new IntersectionObserver(e=>st.vis=e[0].isIntersecting);io.observe(canvas);
+  const t0=performance.now();
+  const draw=now=>{if(st.vis){const P=get(st.k),c=PAL[st.pal];gl.useProgram(P.p);const l=gl.getAttribLocation(P.p,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+    gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(P.u.R,canvas.width,canvas.height);gl.uniform1f(P.u.T,20+(still?0:(now-t0)/1000));gl.uniform3fv(P.u.C1,v3(c[1]));gl.uniform3fv(P.u.C2,v3(c[2]));gl.uniform3fv(P.u.BG,v3(c[3]));gl.drawArrays(gl.TRIANGLES,0,3)}requestAnimationFrame(draw)};
+  requestAnimationFrame(draw);return st;
 }
-fx('bgfx',0);fx('loopfx',1);
+
+const SLIDES=[['curtain','gold','Золотой занавес','curtain'],['cross','gold','Светящийся крест','glowcross'],['aurora','emerald','Сияние','aurora'],['led','navy','LED-стена','ledwall'],['rays','silver','Лучи','prism']];
+const hero=engine($('#hero'),1600);let si=0,timer;
+$('#dots').innerHTML=SLIDES.map((s,i)=>`<button aria-label="Показать фон «${s[2]}»" style="background-image:url(assets/bg/${s[3]}.jpg)"${i?'':' class="on"'}></button>`).join('');
+function show(i,user){
+  if(!hero)return;si=(i+SLIDES.length)%SLIDES.length;const s=SLIDES[si],f=$('#fade');
+  f.classList.add('on');setTimeout(()=>{hero.k=s[0];hero.pal=s[1];$('#nowName').textContent=s[2];f.classList.remove('on')},still?0:700);
+  document.querySelectorAll('#dots button').forEach((b,j)=>b.classList.toggle('on',j===si));
+  clearInterval(timer);if(!still)timer=setInterval(()=>show(si+1),user?12000:7000);
+}
+document.querySelectorAll('#dots button').forEach((b,i)=>b.onclick=()=>show(i,true));
+if(hero&&!still)timer=setInterval(()=>show(si+1),7000);
+
+const lab=engine($('#lab'),1200);
+const LB=[['curtain','Золотой занавес'],['rays','Лучи'],['cross','Крест'],['aurora','Сияние'],['led','LED-стена']];
+$('#labBg').innerHTML=LB.map(([k,n],i)=>`<button data-k="${k}"${i?'':' class="on"'}>${n}</button>`).join('');
+$('#labPal').innerHTML=Object.entries(PAL).map(([k,p],i)=>`<button data-p="${k}" aria-label="${p[0]}" style="background:radial-gradient(circle at 35% 30%,${p[2]},${p[1]} 45%,${p[3]})"${i?'':' class="on"'}></button>`).join('');
+$('#palName').textContent='Палитра: '+PAL.gold[0];
+document.querySelectorAll('#labBg button').forEach(b=>b.onclick=()=>{if(lab)lab.k=b.dataset.k;document.querySelectorAll('#labBg button').forEach(x=>x.classList.toggle('on',x===b))});
+document.querySelectorAll('#labPal button').forEach(b=>b.onclick=()=>{if(lab)lab.pal=b.dataset.p;$('#palName').textContent='Палитра: '+PAL[b.dataset.p][0];document.querySelectorAll('#labPal button').forEach(x=>x.classList.toggle('on',x===b))});
 }
 </script>
 </body>
