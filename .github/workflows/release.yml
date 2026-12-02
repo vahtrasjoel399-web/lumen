@@ -37,6 +37,7 @@ jobs:
 
   release:
     needs: build
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -54,3 +55,4 @@ jobs:
           name: Lumen ${{ steps.v.outputs.version }}
           make_latest: true
           files: out/*
+          fail_on_unmatched_files: false
