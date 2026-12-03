@@ -2,12 +2,83 @@ const { app, BrowserWindow, ipcMain, screen, dialog, shell, powerSaveBlocker, Me
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
+const { createRemoteApi } = require('./remote-api');
+const { NdiOutput } = require('./ndi-output');
 const RELEASES_API = 'https://api.github.com/repos/vahtrasjoel399-web/lumen/releases/latest';
 
 const APP_PAGE = path.join(__dirname, 'site', 'app', 'index.html');
 let mainWin = null;
 let outWin = null;
 let blocker = null;
+
+let outDisplay = null;
+let remoteApi = null;
+let ndi = null;
+const NDI_SIZES = { '1080p': [1920, 1080], '720p': [1280, 720] };
+function ndiFile() { return path.join(app.getPath('userData'), 'ndi.json'); }
+function ndiLoad() { try { return Object.assign({ enabled: false, size: '1080p', fps: 30, name: 'Lumen' }, JSON.parse(fs.readFileSync(ndiFile(), 'utf8'))); } catch (e) { return { enabled: false, size: '1080p', fps: 30, name: 'Lumen' }; } }
+function ndiSave(c) { try { fs.writeFileSync(ndiFile(), JSON.stringify(c, null, 2)); } catch (e) {} }
+let ndiCfg = null;
+function ndiStatus() { return Object.assign(ndi.status(), { enabled: ndiCfg.enabled, size: ndiCfg.size, libPath: ndi.libPath, install: ndiInstall }); }
+
+// One-click install of the official NDI Runtime (ndi.video). The user accepts NDI's license in its own installer.
+const NDI_RUNTIME_URL = process.env.LUMEN_NDI_INSTALLER_URL || 'https://ndi.link/NDIRedistV6';
+let ndiInstall = { phase: 'idle', progress: 0, error: '' };
+function ndiNotify() { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('bus', { type: 'ndi-state' }); }
+async function ndiInstallRuntime() {
+  if (ndiInstall.phase === 'download' || ndiInstall.phase === 'run') return ndiStatus();
+  if (process.platform !== 'win32' && !process.env.LUMEN_NDI_INSTALLER_URL) {
+    ndiInstall = { phase: 'error', progress: 0, error: 'Автоустановка только для Windows' }; ndiNotify(); return ndiStatus();
+  }
+  ndiInstall = { phase: 'download', progress: 0, error: '' }; ndiNotify();
+  try {
+    const res = await net.fetch(NDI_RUNTIME_URL, { redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const total = Number(res.headers.get('content-length')) || 0;
+    const chunks = []; let got = 0;
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(Buffer.from(value)); got += value.length;
+      if (total) { const p = Math.floor(got * 100 / total); if (p !== ndiInstall.progress) { ndiInstall.progress = p; ndiNotify(); } }
+    }
+    const buf = Buffer.concat(chunks);
+    if (buf.length < 1000000 || buf[0] !== 0x4d || buf[1] !== 0x5a) throw new Error('загружен не установщик');
+    const file = path.join(app.getPath('temp'), 'NDI 6 Runtime.exe');
+    await fs.promises.writeFile(file, buf);
+    ndiInstall = { phase: 'run', progress: 100, error: '' }; ndiNotify();
+    const err = await shell.openPath(file); // UAC prompt + NDI's own installer with its license
+    if (err) throw new Error(err);
+    // wait until the runtime appears, then switch NDI on
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (ndi.load()) {
+        clearInterval(timer);
+        ndiInstall = { phase: 'done', progress: 100, error: '' };
+        ndiApply({ enabled: true });
+        ndiNotify();
+      } else if (Date.now() - started > 20 * 60 * 1000) {
+        clearInterval(timer);
+        ndiInstall = { phase: 'error', progress: 0, error: 'Установка не завершена' }; ndiNotify();
+      }
+    }, 3000);
+  } catch (e) {
+    ndiInstall = { phase: 'error', progress: 0, error: 'Не удалось скачать NDI: ' + e.message }; ndiNotify();
+  }
+  return ndiStatus();
+}
+function ndiApply(patch) {
+  patch = patch || {};
+  if (patch.size && NDI_SIZES[patch.size]) ndiCfg.size = patch.size;
+  if (patch.fps === 25 || patch.fps === 30 || patch.fps === 50 || patch.fps === 60) ndiCfg.fps = patch.fps;
+  if (typeof patch.name === 'string' && patch.name.trim()) ndiCfg.name = patch.name.trim().slice(0, 60);
+  if (typeof patch.enabled === 'boolean') ndiCfg.enabled = patch.enabled;
+  ndiSave(ndiCfg);
+  const [w, h] = NDI_SIZES[ndiCfg.size];
+  if (ndiCfg.enabled) ndi.start({ width: w, height: h, fps: ndiCfg.fps, name: ndiCfg.name }); else ndi.stop();
+  return ndiStatus();
+}
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (mainWin) { if (mainWin.isMinimized()) mainWin.restore(); mainWin.focus(); } });
@@ -29,7 +100,7 @@ function createMain() {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  mainWin.on('closed', () => { mainWin = null; if (outWin) outWin.close(); });
+  mainWin.on('closed', () => { mainWin = null; if (outWin) outWin.close(); if (ndi) ndi.stop(); });
 }
 
 // relay messages between the control window and the output window
@@ -37,16 +108,17 @@ ipcMain.on('bus', (e, msg) => {
   for (const w of BrowserWindow.getAllWindows()) if (w.webContents !== e.sender) w.webContents.send('bus', msg);
 });
 
-ipcMain.handle('displays', () => {
+function listDisplays() {
   const primary = screen.getPrimaryDisplay().id;
   return screen.getAllDisplays().map((d, i) => ({
     id: d.id, label: `Экран ${i + 1}`, w: Math.round(d.size.width * d.scaleFactor), h: Math.round(d.size.height * d.scaleFactor), primary: d.id === primary
   }));
-});
+}
 
-ipcMain.handle('open-output', (e, id) => {
+function openOutput(id) {
   const d = screen.getAllDisplays().find(x => x.id === id) || screen.getPrimaryDisplay();
   if (outWin) { outWin.close(); outWin = null; }
+  outDisplay = d.id;
   outWin = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
     frame: false, backgroundColor: '#000000', title: 'Lumen — вывод', show: false, webPreferences: webPrefs()
@@ -54,15 +126,26 @@ ipcMain.handle('open-output', (e, id) => {
   outWin.loadFile(APP_PAGE, { hash: 'output' });
   outWin.once('ready-to-show', () => { outWin.show(); outWin.setFullScreen(true); });
   if (blocker === null) blocker = powerSaveBlocker.start('prevent-display-sleep');
+  const self = outWin;
   outWin.on('closed', () => {
-    outWin = null;
-    if (blocker !== null) { powerSaveBlocker.stop(blocker); blocker = null; }
+    if (outWin === self) { outWin = null; outDisplay = null; }
+    if (!outWin && blocker !== null) { powerSaveBlocker.stop(blocker); blocker = null; }
     if (mainWin) mainWin.webContents.send('bus', { type: 'out-closed' });
   });
   return true;
-});
+}
 
-ipcMain.handle('close-output', () => { if (outWin) outWin.close(); return true; });
+function closeOutput() { if (outWin) outWin.close(); return true; }
+
+function outputInfo() {
+  if (!outWin) return { open: false, display: null, label: null };
+  const d = listDisplays().find(x => x.id === outDisplay);
+  return { open: true, display: outDisplay, label: d ? d.label : null };
+}
+
+ipcMain.handle('displays', () => listDisplays());
+ipcMain.handle('open-output', (e, id) => openOutput(id));
+ipcMain.handle('close-output', () => closeOutput());
 
 ipcMain.handle('save-file', async (e, name, buf) => {
   const ext = String(name).split('.').pop();
@@ -141,7 +224,29 @@ app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
   }
   createMain();
+  ndiCfg = ndiLoad();
+  ndi = new NdiOutput({ BrowserWindow, page: APP_PAGE, preload: path.join(__dirname, 'preload.js'),
+    onState: () => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('bus', { type: 'ndi-state' }); } });
+  ipcMain.handle('ndi-status', () => ndiStatus());
+  ipcMain.handle('ndi-config', (_e, patch) => ndiApply(patch));
+  ipcMain.handle('ndi-install', () => ndiInstallRuntime());
+  if (ndiCfg.enabled) mainWin.webContents.once('did-finish-load', () => setTimeout(() => ndiApply({}), 1500));
+  remoteApi = createRemoteApi({
+    app, ipcMain, ndi: { status: () => ndiStatus(), apply: (p) => ndiApply(p) }, getMainWin: () => mainWin, displays: listDisplays,
+    openOutput: async (id) => { openOutput(id); if (mainWin) mainWin.webContents.send('bus', { type: 'out-opened' }); },
+    closeOutput: () => new Promise(resolve => {
+      if (!outWin) return resolve(true);
+      const w = outWin, t = setTimeout(() => resolve(true), 3000);
+      w.once('closed', () => { clearTimeout(t); setTimeout(() => resolve(true), 0); });
+      closeOutput();
+    }),
+    outputInfo
+  });
+  remoteApi.start();
   app.on('activate', () => { if (!mainWin) createMain(); });
 });
 
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('window-all-closed', () => {
+  if (ndi) ndi.stop();
+  if (process.platform !== 'darwin') app.quit();
+});

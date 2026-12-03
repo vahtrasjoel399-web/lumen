@@ -49,6 +49,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.bgc:focus-visib
 .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:#d4d2cb;font-size:14px;display:inline-flex;align-items:center;gap:8px}
 .chip:hover{border-color:#3a3a46}
 .chip.on{background:#2b1512;border-color:#6e2c25;color:#ffb5aa}
+.rbox{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:6px 14px;margin:0 0 12px}
+.rrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rrow:last-child{border-bottom:0}
+.rrow span{opacity:.65}.rrow b{text-align:right;font-weight:600;user-select:text}.rkey{font-size:20px;letter-spacing:.18em}
 .upd{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:#1d1708;border:1px solid #5a4320;color:#f4dcb0;font-size:14px;flex-wrap:wrap}
 .upd button{min-height:34px;padding:0 14px;border-radius:9px;background:var(--accent);color:#1b1307;font-weight:600;font-size:14px}
 .upd small{color:#bfa77a}
@@ -205,10 +208,34 @@ body.output .app{display:none}
         <div class="ends" style="justify-content:flex-start"><button class="btn primary" id="outPresent">На весь экран</button><button class="btn" id="outWin">Отдельное окно ↗</button></div>
         <p class="hint">В программе Lumen для компьютера можно выбрать любой подключённый экран и выводить на него фон, управляя с основного монитора.</p>
       </div>
+      <div id="ndiBox" hidden>
+        <p class="lbl" style="margin-top:26px">NDI → ProPresenter</p>
+        <div class="rbox">
+          <div class="rrow"><span>NDI</span><b id="nState">…</b></div>
+          <div class="rrow"><span>Источник</span><b id="nSource">—</b></div>
+          <div class="rrow"><span>Качество</span><div class="seg" id="nSize"><button data-v="1080p">1080p</button><button data-v="720p">720p</button></div></div>
+          <div class="rrow"><span>Приём</span><b id="nConn">—</b></div>
+        </div>
+        <div class="ends" style="justify-content:flex-start"><button class="btn primary" id="nToggle">Включить NDI</button></div>
+        <p class="hint" id="nHint"></p>
+        <p class="hint" style="opacity:.55">NDI® — зарегистрированный товарный знак Vizrt NDI AB.</p>
+      </div>
+      <div id="remoteBox" hidden>
+        <p class="lbl" style="margin-top:26px">Пульт с телефона</p>
+        <div class="rbox">
+          <div class="rrow"><span>Состояние</span><b id="rState">…</b></div>
+          <div class="rrow"><span>Адрес</span><b id="rAddr">…</b></div>
+          <div class="rrow"><span>Код</span><b id="rKey" class="rkey">……</b></div>
+          <div class="rrow"><span>Подключены</span><b id="rClients">—</b></div>
+        </div>
+        <div class="ends" style="justify-content:flex-start"><button class="btn" id="rRegen">Новый код</button><button class="btn" id="rToggle">Выключить пульт</button></div>
+        <p class="hint">Телефон и компьютер — в одной сети.</p>
+      </div>
       <div class="note"><b>Вместе с ProPresenter</b>
         <ol>
-          <li>Проще всего: сохрани фон в MP4 (вкладка «Экспорт») и поставь его в ProPresenter как Background. Тексты ProPresenter ляжет поверх.</li>
-          <li>Живой вывод сюда нужен для экранов без текста: боковые экраны, сцена, LED.</li>
+          <li>Живой фон без файлов: включи NDI выше, в ProPresenter → Settings → Inputs → «+» → Device выбери «ИМЯ-ПК (Lumen)».</li>
+          <li>Или сохрани фон в MP4 (вкладка «Экспорт») и поставь его в ProPresenter как Background. Тексты ProPresenter ляжет поверх.</li>
+          <li>Вывод на экран здесь нужен для экранов без текста: боковые экраны, сцена, LED.</li>
         </ol>
       </div>
     </div>
@@ -1333,6 +1360,88 @@ async function pxUse(i,download){
 }
 pxShow();
 
+/* ---------- remote API (requests from remote-api.js in the main process) ---------- */
+if(NATIVE&&NATIVE.onApi){
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const fail=(status,error)=>{const e=new Error(error);e.status=status;return e};
+  const catName=c=>(CATS.find(x=>x[0]===c)||[])[1]||c;
+  const apiStatus=()=>{
+    if(S.bg==='media')return{background:'media',name:'Своё фото/видео',category:null,palette:null,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright};
+    const r=resolve(S);return{background:r.entry.id,name:r.entry.name,category:r.entry.cat,palette:r.pid,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright};
+  };
+  const coerce=(def,params)=>{const out={};if(!params||typeof params!=='object')return out;
+    for(const q of def.params||[]){if(!(q.k in params))continue;const v=params[q.k];
+      if(q.t==='range'){const n=Number(v);if(!isFinite(n))throw fail(400,`Параметр ${q.k} должен быть числом`);out[q.k]=clamp(n,q.min,q.max)}
+      else if(q.t==='select'){const o=q.o.find(x=>String(x[0])===String(v));if(!o)throw fail(400,`Недопустимое значение ${q.k}`);out[q.k]=o[0]}
+      else out[q.k]=String(v).slice(0,4000);}
+    return out};
+  const ops={
+    status:apiStatus,
+    backgrounds:()=>({
+      categories:CATS.filter(c=>c[0]!=='all'&&c[0]!=='mine').map(([id,name])=>({id,name})),
+      palettes:Object.entries(PALS).map(([id,p])=>({id,name:p.name,c1:p.c1,c2:p.c2,bg:p.bg})),
+      backgrounds:BGS.map(b=>({id:b.id,name:b.name,category:b.cat,categoryName:catName(b.cat),palette:b.pal,
+        params:((b.base?BGMAP[b.base]:b).params||[]).map(q=>q.t==='range'?{key:q.k,label:q.l,type:'range',min:q.min,max:q.max,step:q.step,default:(b.preset&&q.k in b.preset?b.preset[q.k]:q.d)}:q.t==='select'?{key:q.k,label:q.l,type:'select',options:q.o.map(([v,l])=>({value:v,label:l})),default:(b.preset&&q.k in b.preset?b.preset[q.k]:q.d)}:{key:q.k,label:q.l,type:'text',default:(b.preset&&q.k in b.preset?b.preset[q.k]:q.d)})}))
+    }),
+    thumbnail:({id})=>{const e=BGMAP[id];if(!e)throw fail(404,'Нет такого фона');const def=e.base?BGMAP[e.base]:e;if(!thumbs[id])thumbs[id]=renderThumb(def,Object.assign(defaults(def),e.preset||{}),palFor(e.pal));return thumbs[id]},
+    presets:()=>({presets:presets.map(p=>({id:p.id,name:p.name,background:p.bg,backgroundName:(BGMAP[p.bg]||{}).name||p.bg,palette:p.pal}))}),
+    presetThumbnail:({id})=>{const p=presets.find(x=>x.id===id);if(!p)throw fail(404,'Нет такого варианта');
+      if(p.thumb)return p.thumb;const e=BGMAP[p.bg];if(!e)throw fail(404,'Нет миниатюры');const def=e.base?BGMAP[e.base]:e;
+      return renderThumb(def,Object.assign(defaults(def),e.preset||{},p.params||{}),palFor(p.pal,p.custom))},
+    show:({id,palette,params,speed,bright})=>{
+      const ent=BGMAP[id];if(!ent)throw fail(404,'Нет такого фона');const def=ent.base?BGMAP[ent.base]:ent;
+      const patch={bg:id,black:false};
+      if(palette!==undefined&&palette!==null&&palette!==''){if(!PALS[palette]&&palette!=='custom')throw fail(400,'Нет такой палитры');patch.palBy=Object.assign({},S.palBy,{[id]:palette})}
+      const pr=coerce(def,params);if(Object.keys(pr).length)patch.params=Object.assign({},S.params,{[id]:Object.assign({},S.params[id]||{},pr)});
+      if(speed!==undefined){if(!isFinite(speed))throw fail(400,'speed — число');patch.speed=clamp(speed,0,2.5)}
+      if(bright!==undefined){if(!isFinite(bright))throw fail(400,'bright — число');patch.bright=clamp(bright,.3,1.6)}
+      commit(patch);renderTune();return apiStatus()},
+    preset:({id})=>{if(!presets.find(x=>x.id===id))throw fail(404,'Нет такого варианта');applyPreset(id);if(S.black)commit({black:false});return apiStatus()},
+    black:({on})=>{commit({black:on===undefined?!S.black:!!on});return apiStatus()},
+    pause:({on})=>{commit({paused:on===undefined?!S.paused:!!on});return apiStatus()},
+    speed:({value})=>{if(value===undefined||!isFinite(value))throw fail(400,'value — число от 0 до 2.5');commit({speed:clamp(value,0,2.5)});renderTune();return apiStatus()},
+    bright:({value})=>{if(value===undefined||!isFinite(value))throw fail(400,'value — число от 0.3 до 1.6');commit({bright:clamp(value,.3,1.6)});renderTune();return apiStatus()},
+    palette:({id})=>{if(S.bg==='media')throw fail(409,'Для своего фото/видео палитры нет');if(!PALS[id]&&id!=='custom')throw fail(400,'Нет такой палитры');
+      commit({palBy:Object.assign({},S.palBy,{[S.bg]:id})});renderTune();return apiStatus()}
+  };
+  NATIVE.onApi(async req=>{
+    try{const f=ops[req.op];if(!f)throw fail(404,'Нет такой операции');NATIVE.apiReply(req.id,true,await f(req.args||{}))}
+    catch(e){NATIVE.apiReply(req.id,false,{status:e.status||500,error:e.message||'Ошибка'})}
+  });
+  // NDI block in the "Вывод" tab
+  if(NATIVE.ndiStatus){
+    const nb=$('#ndiBox');nb.hidden=false;let nInfo=null;
+    async function renderNdi(){
+      try{nInfo=await NATIVE.ndiStatus()}catch(e){return}
+      const ins=nInfo.install||{};
+      $('#nState').textContent=ins.phase==='download'?`загрузка ${ins.progress}%`:ins.phase==='run'?'установка…':nInfo.running?`● ${nInfo.measuredFps||nInfo.fps} к/с`:nInfo.available?'выкл':'не установлен';
+      $('#nSource').textContent=nInfo.running?nInfo.source:'—';
+      $('#nConn').textContent=nInfo.running?(nInfo.connections>0?'✓':'—'):'—';
+      const busyIns=ins.phase==='download'||ins.phase==='run';
+      $('#nToggle').disabled=busyIns;
+      $('#nToggle').textContent=!nInfo.available?(busyIns?'Устанавливается…':'Установить NDI'):nInfo.enabled&&nInfo.running?'Выключить NDI':'Включить NDI';
+      $$('#nSize button').forEach(b=>b.classList.toggle('on',b.dataset.v===nInfo.size));
+      $('#nHint').textContent=ins.phase==='error'?ins.error:ins.phase==='run'?'Подтвердите установку в открывшемся окне.':!nInfo.available&&!busyIns?'Скачается с ndi.video, ≈11 МБ.':nInfo.error?nInfo.error:'ProPresenter → Settings → Inputs → Device → «'+(nInfo.source||'Lumen')+'»';
+    }
+    $('#nToggle').onclick=async()=>{if(nInfo&&!nInfo.available){nInfo=await NATIVE.ndiInstall();renderNdi();return}const on=!(nInfo&&nInfo.enabled&&nInfo.running);nInfo=await NATIVE.ndiConfig({enabled:on});renderNdi();if(on&&!nInfo.running)toast(nInfo.error||'NDI не запустился',6000);else toast(on?'NDI включён: источник «'+nInfo.source+'»':'NDI выключен')};
+    $$('#nSize button').forEach(b=>b.onclick=async()=>{nInfo=await NATIVE.ndiConfig({size:b.dataset.v});renderNdi()});
+    bus.on&&NATIVE.onMessage(d=>{if(d&&d.type==='ndi-state')renderNdi()});
+    renderNdi();setInterval(()=>{if(!document.hidden&&$('.tab[data-tab="out"]').classList.contains('on'))renderNdi()},2000);
+  }
+  // settings block in the "Вывод" tab
+  const rb=$('#remoteBox');rb.hidden=false;let rInfo=null;
+  async function renderRemote(){
+    try{rInfo=await NATIVE.remoteInfo()}catch(e){return}
+    $('#rState').textContent=!rInfo.enabled?'выключен':rInfo.listening?'включён':(rInfo.error||'запускается…');
+    $('#rAddr').innerHTML=rInfo.addresses.length?rInfo.addresses.map(a=>esc(a.ip+':'+rInfo.port)).join('<br>'):'нет сети';
+    $('#rKey').textContent=rInfo.enabled?rInfo.key:'—';
+    $('#rClients').textContent=rInfo.clients.length?rInfo.clients.join(', '):'—';
+    $('#rToggle').textContent=rInfo.enabled?'Выключить пульт':'Включить пульт';
+  }
+  $('#rRegen').onclick=async()=>{rInfo=await NATIVE.remoteConfig({regenerate:true});renderRemote();toast('Новый код: '+rInfo.key)};
+  $('#rToggle').onclick=async()=>{rInfo=await NATIVE.remoteConfig({enabled:!(rInfo&&rInfo.enabled)});renderRemote()};
+  renderRemote();setInterval(()=>{if(!document.hidden&&$('.tab[data-tab="out"]').classList.contains('on'))renderRemote()},3000);
+}
 /* ---------- update banner (desktop app) ---------- */
 let updUrl='';
 function showUpd(d){

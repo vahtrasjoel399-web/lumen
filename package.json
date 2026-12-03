@@ -23,6 +23,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "remote-api.js",
+      "ndi-output.js",
       "site/app/**/*"
     ],
     "directories": {
@@ -100,9 +102,14 @@
         "releaseType": "release"
       }
     ],
-    "afterPack": "build/adhoc.js"
+    "afterPack": "build/adhoc.js",
+    "asarUnpack": [
+      "node_modules/koffi/**",
+      "node_modules/@koromix/**"
+    ]
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "koffi": "3.4.0"
   }
 }
