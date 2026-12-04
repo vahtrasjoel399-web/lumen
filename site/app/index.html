@@ -759,12 +759,14 @@ for(int i=0;i<8;i++){float fi=float(i);if(fi>=P.x)break;float k=fi/P.x;
 float y=.25+k*.55+.07*sin(x*(1.5+k)+t*(1.+k*.5)+fi*1.3)*P.y+.03*sin(x*4.-t*1.3+fi);
 float m=smoothstep(y+.003,y-.003,uv.y);float e=exp(-abs(uv.y-y)*90.);
 col=mix(col,mix(BG,mix(C1,C2,k),.35+.4*(1.-k)),m*.55);col+=mix(C1,C2,k)*e*.45;}gl_FragColor=vec4(col,1.);}`;
-F.glowcross=`void main(){vec2 uv=gl_FragCoord.xy/R;float t=T;vec2 q=(gl_FragCoord.xy-.5*R)/R.y;
-float c=min(box(q-vec2(0.,-.06),vec2(.012,.3)),box(q-vec2(0.,.1),vec2(.11,.012)));
-float pulse=.85+.15*sin(t*1.1);vec3 col=BG*(.6+.6*uv.y);
-col+=C1*exp(-max(c,0.)*7.)*.5*pulse+C2*exp(-max(c,0.)*55.)*1.2+C2*smoothstep(.002,-.002,c);
-float r=length(q);vec2 dir=q/max(r,1e-4);col+=C1*smoothstep(.45,1.,noise(dir*5.+t*.05))*exp(-r*2.)*.3*P.x;
-vec2 g=q*30.+vec2(0.,t*.4);vec2 cc=floor(g);vec2 f=fract(g)-.5;col+=C2*step(.975,h21(cc))*smoothstep(.12,0.,length(f))*exp(-r*1.5)*P.y;
+F.glowcross=`float crs(vec2 q){vec2 p=q-vec2(0.,-.03);return min(box(p-vec2(0.,-.02),vec2(.021,.32)),box(p-vec2(0.,.15),vec2(.15,.021)))-.003;}
+void main(){vec2 uv=gl_FragCoord.xy/R;float t=T;vec2 q=(gl_FragCoord.xy-.5*R)/R.y;vec2 k=q-vec2(0.,.12);float r=length(k);float c=crs(q);float pulse=.9+.1*sin(t*.9);
+vec3 col=BG*(.45+.55*uv.y);col+=mix(C1,C2,.3)*fbm(q*2.5+vec2(t*.02,-t*.015))*exp(-r*2.2)*.25;
+float ang=atan(k.y,k.x);float rays=smoothstep(.35,1.,noise(vec2(ang*6.,t*.06)))*.7+smoothstep(.6,1.,noise(vec2(ang*17.,-t*.04)))*.5;col+=C1*rays*exp(-r*1.8)*.42*P.x;
+col+=C2*(exp(-abs(k.y)*260.)*exp(-abs(k.x)*3.)+exp(-abs(k.x)*260.)*exp(-abs(k.y)*4.))*.3*P.x*pulse;
+float d=max(c,0.);col+=C1*exp(-d*12.)*.45*pulse+C2*exp(-d*70.)*.85;
+float ins=smoothstep(.0015,-.0015,c);float core=smoothstep(0.,.022,-c);col=mix(col,mix(mix(C1,C2,.65),vec3(1.),.35+.55*core),ins);
+vec2 g=q*28.+vec2(0.,t*.25);vec2 cc=floor(g);vec2 f=fract(g)-.5;col+=C2*step(.978,h21(cc))*smoothstep(.12,0.,length(f))*exp(-r*1.4)*(.6+.4*sin(t*2.+h21(cc+3.)*6.28))*P.y;
 gl_FragColor=vec4(col,1.);}`;
 
 class PixelStorm{
@@ -839,11 +841,16 @@ void main(){vec2 uv=gl_FragCoord.xy/R;float a=R.x/R.y;vec2 p=vec2(uv.x*a,uv.y)*P
 vec3 glass=mix(mix(C1,C2,v.y),mix(C1.gbr,C1,.4),step(.72,v.z));float fl=.75+.25*noise(vec2(v.y*40.,t*.3));
 float light=.5+.5*smoothstep(1.3,0.,length((uv-vec2(.5,1.05))*vec2(a,1.)));vec3 col=glass*lead*fl*light*.85+BG*(1.-lead)*.5;col*=.85+.15*noise(p*8.);
 vec2 d=vec2((uv.x-.5)*a,uv.y)-vec2(0.,1.4);vec2 dir=d/length(d);col+=C2*smoothstep(.4,.95,noise(dir*9.+vec2(t*.04,0.)))*(1.-uv.y)*.22*P.y;gl_FragColor=vec4(col,1.);}`;
-F.cloudcross=`void main(){vec2 uv=gl_FragCoord.xy/R;float a=R.x/R.y;float t=T*.03;vec2 p=vec2(uv.x*a,uv.y);
-float n=fbm(p*P.x+vec2(t,0.)+fbm(p*P.x*1.5-vec2(t*.5,0.))*.5);vec3 sky=mix(BG,mix(BG,C1,.5),uv.y);vec3 cl=mix(mix(BG,C1,.35),C2*.9,smoothstep(.45,.85,n));vec3 col=mix(sky,cl,smoothstep(.35,.8,n)*.85);
-vec2 q=p-vec2(a*.5,.52);float sr=length(q);col+=C2*exp(-sr*3.5)*P.y*.8;vec2 dir=q/max(sr,1e-4);col+=C2*smoothstep(.5,1.,noise(dir*8.+vec2(T*.03,0.)))*exp(-sr*1.6)*.35*P.y;
-float hill=uv.y-(.16+.05*sin(uv.x*3.)+.02*noise(vec2(uv.x*8.,1.)));vec2 cq=(gl_FragCoord.xy-vec2(.5*R.x,.30*R.y))/R.y;float c=min(box(cq-vec2(0.,.02),vec2(.009,.13)),box(cq-vec2(0.,.08),vec2(.055,.009)));
-col=mix(col,BG*.25,max(smoothstep(.002,-.002,c),smoothstep(.003,-.003,hill))*.95);gl_FragColor=vec4(col,1.);}`;
+F.cloudcross=`float crs(vec2 p){return min(box(p-vec2(0.,.21),vec2(.0145,.22)),box(p-vec2(0.,.32),vec2(.1,.0145)))-.002;}
+void main(){vec2 uv=gl_FragCoord.xy/R;float a=R.x/R.y;float t=T*.03;vec2 p=vec2(uv.x*a,uv.y);
+vec2 cq=(gl_FragCoord.xy-vec2(.5*R.x,.17*R.y))/R.y;vec2 s=cq-vec2(0.,.32);float sr=length(s);float lit=exp(-sr*1.8);
+float n=fbm(p*P.x+vec2(t,0.)+fbm(p*P.x*1.5-vec2(t*.5,0.))*.5);
+vec3 sky=mix(mix(BG,C1,.12),mix(BG,C1,.38),smoothstep(0.,.9,uv.y));sky=mix(sky,mix(C1,C2,.6),exp(-sr*2.8)*.55);
+vec3 cl=mix(mix(BG,C1,.28),mix(C1,C2,.7),lit);vec3 col=mix(sky,cl,smoothstep(.4,.8,n)*.8);col+=C2*smoothstep(.52,.6,n)*smoothstep(.76,.6,n)*lit*.45;
+col+=C2*exp(-sr*9.)*1.1*P.y+C1*exp(-sr*3.)*.45*P.y;float ang=atan(s.y,s.x);col+=mix(C1,C2,.5)*smoothstep(.45,1.,noise(vec2(ang*7.,T*.02)))*exp(-sr*1.4)*.4*P.y;
+float hx=(uv.x-.5)*a;float hill=cq.y-(-.12*hx*hx-.012*noise(vec2(uv.x*9.,2.))-.004);float c=crs(cq);
+col+=C2*exp(-max(c,0.)*260.)*.7*lit+C2*exp(-max(hill,0.)*320.)*.35*exp(-abs(hx)*2.5);
+float sil=max(smoothstep(.0015,-.0015,c),smoothstep(.002,-.002,hill));col=mix(col,BG*.15+C1*.02,sil);gl_FragColor=vec4(col,1.);}`;
 F.pathlight=`void main(){vec2 uv=gl_FragCoord.xy/R;float a=R.x/R.y;vec2 q=vec2((uv.x-.5)*a,uv.y-.45);float t=T;
 vec3 col=mix(BG,mix(BG,C1,.4),smoothstep(-.45,.3,q.y));col+=C2*exp(-length(q*vec2(1.,1.6))*3.)*P.x*.9+C1*exp(-length(q)*1.3)*.25*P.x;
 if(q.y<0.){float z=.12/(-q.y+.001);float x=q.x*z;float lane=smoothstep(.04,0.,abs(abs(x)-.6))*.5;float dash=step(.5,fract(z*.5-t*.6*P.y))*smoothstep(.03,0.,abs(x));float gr=exp(-z*.15);
@@ -1127,7 +1134,7 @@ const VAR_POOLS={
   deep:['navy','violet','night','plum','wine','emerald','crimson','rose','gold'],
 };
 const VAR_DEEP=new Set(['colorshift','mist','mesh','leaks']);
-const VAR_WARM=new Set(['fire','candles','leaves','dunes','grunge','sunburst','sheetmusic','paint','fireflies','forest']);
+const VAR_WARM=new Set(['cloudcross','fire','candles','leaves','dunes','grunge','sunburst','sheetmusic','paint','fireflies','forest']);
 const VAR_COOL=new Set(['snow','frost','rain','underwater','caustics','ripples','shards','planet']);
 {
   const hstr=x=>{let h=2166136261;for(const c of x)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
