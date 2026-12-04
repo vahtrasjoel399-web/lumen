@@ -508,6 +508,7 @@ function sdShape(x,y,s){
 const SHAPE_C={cross:[0,.12],arch:[0,-.05],circle:[0,0],rect:[0,0]};
 const NAMES_DEF='ИИСУС, ХРИСТОС, ЭММАНУИЛ, АГНЕЦ БОЖИЙ, СВЕТ МИРА, ДОБРЫЙ ПАСТЫРЬ, СПАСИТЕЛЬ, ЦАРЬ ЦАРЕЙ, ГОСПОДЬ, АЛЬФА И ОМЕГА, СЫН БОЖИЙ, ХЛЕБ ЖИЗНИ, ПУТЬ, ИСТИНА, ЖИЗНЬ, КНЯЗЬ МИРА, ЧУДНЫЙ СОВЕТНИК, БОГ КРЕПКИЙ, ОТЕЦ ВЕЧНОСТИ, МЕССИЯ, ЛЕВ ОТ КОЛЕНА ИУДИНА, ВОСКРЕСЕНИЕ';
 class Names{
+  static heavy=true;
   constructor(){
     this.t=document.createElement('canvas');this.tc=this.t.getContext('2d');
     this.b1=document.createElement('canvas');this.b1c=this.b1.getContext('2d');
@@ -597,6 +598,7 @@ class Names{
   }
 }
 class GlowWord{
+  static heavy=true;
   constructor(){this.b=document.createElement('canvas');this.bc=this.b.getContext('2d');this.d=[];for(let i=0;i<70;i++)this.d.push({x:rnd(),y:rnd(),v:.005+rnd()*.02,s:.5+rnd()*1.5,ph:rnd()*6.28})}
   setParams(p,pal){this.p=p;this.pal=pal;this.sp=sprite(pal.c2,false)}
   update(dt){for(const d of this.d){d.y-=d.v*dt;if(d.y<-.05){d.y=1.05;d.x=rnd()}}}
@@ -628,6 +630,7 @@ class GlowWord{
   }
 }
 class WordPattern{
+  static heavy=true;
   setParams(p,pal){this.p=p;this.pal=pal}
   update(){}
   draw(ctx,w,h,t){
@@ -1070,6 +1073,7 @@ class Glitter{
   }
 }
 class SheetMusic{
+  static heavy=true;
   constructor(){this.sh=document.createElement('canvas');this.bl=document.createElement('canvas');this.tmp=document.createElement('canvas');this.key=''}
   setParams(p,pal){this.p=p;this.pal=pal;this.key='';this.dust=sprite(pal.c2,false)}
   update(){}
@@ -1173,7 +1177,7 @@ class CanvasLayer{
 }
 function createLayer(def,canvas,opt){
   opt=opt||{};const seed=opt.seed||((Math.random()*1e9)|0);
-  return def.cls?new CanvasLayer(canvas,def,seed):new GLLayer(canvas,def,opt.preserve);
+  const l=def.cls?new CanvasLayer(canvas,def,seed):new GLLayer(canvas,def,opt.preserve);l.def=def;return l;
 }
 
 const media={url:null,type:null,key:0,buf:null,mime:'',credit:''};
@@ -1229,6 +1233,8 @@ class Post{
   destroy(){try{const e=this.gl&&this.gl.getExtension('WEBGL_lose_context');e&&e.loseContext()}catch(e){}}
 }
 const FX_DEFAULT={bloom:.6,grain:.35,vig:.45};
+const TRANS_DEFAULT=1.2; // seconds: background switch, setting changes, black, speed
+const clonePal=p=>({c1:p.c1.slice(),c2:p.c2.slice(),bg:p.bg.slice()});
 
 /* ---------- Stage ---------- */
 const stages=[];let paused=false;
@@ -1237,7 +1243,7 @@ class Stage{
     this.root=root;root.innerHTML='<canvas class="postc"></canvas><div class="layers"></div><div class="black"></div>';
     this.layersEl=$('.layers',root);this.blackEl=$('.black',root);this.pc=$('.postc',root);
     this.post=new Post(this.pc);if(this.post.failed){this.post=null;this.pc.remove()}
-    this.layers=[];this.speed=1;this.bgKey=null;this.s={};this.t=0;this.fx=FX_DEFAULT;
+    this.layers=[];this.speed=1;this.tSpeed=1;this.bgKey=null;this.s={};this.t=0;this.fx=Object.assign({ex:1},FX_DEFAULT);this.tfx=this.fx;this.dur=TRANS_DEFAULT;this.fresh=true;
     const ro=new ResizeObserver(()=>{this.layers.forEach(l=>this.size(l));this.sizePost()});ro.observe(root);this.sizePost();stages.push(this);
   }
   dims(){const r=this.root.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);return[Math.max(2,r.width*d),Math.max(2,r.height*d)]}
@@ -1249,29 +1255,60 @@ class Stage{
       else{el=document.createElement('img');if(media.url)el.src=media.url}
       return{el,resize(){},frame(){},set(){},destroy(){try{el.pause&&el.pause()}catch(e){}}};
     }
-    const c=document.createElement('canvas'),l=createLayer(r.def,c);l.el=c;l.set(r.params,r.pal);return l;
+    const c=document.createElement('canvas'),l=createLayer(r.def,c);l.el=c;l.set(r.params,r.pal);l.cur={params:Object.assign({},r.params),pal:clonePal(r.pal)};l.tgt=null;return l;
   }
   setBg(key,r){
     if(key===this.bgKey)return false;this.bgKey=key;
     const first=!this.layers.length,l=this.makeLayer(r);l.born=performance.now()-(first?5000:0);
-    if(!this.post){l.el.style.opacity=first?1:0;this.layersEl.appendChild(l.el);if(!first)requestAnimationFrame(()=>requestAnimationFrame(()=>{l.el.style.opacity=1}))}
+    if(!this.post){l.el.style.transition=`opacity ${this.dur}s`;l.el.style.opacity=first||!this.dur?1:0;this.layersEl.appendChild(l.el);if(!first&&this.dur)requestAnimationFrame(()=>requestAnimationFrame(()=>{l.el.style.opacity=1}))}
     this.size(l);l.frame(.016);this.layers.push(l);
-    const old=this.layers.slice(0,-1);
-    setTimeout(()=>{old.forEach(o=>{const i=this.layers.indexOf(o);if(i>-1){o.destroy&&o.destroy();o.el.remove();this.layers.splice(i,1)}})},1400);
+    this.drop(this.layers.slice(0,-1));
     return true;
   }
+  drop(old){setTimeout(()=>{old.forEach(o=>{const i=this.layers.indexOf(o);if(i>-1){o.destroy&&o.destroy();o.el.remove();this.layers.splice(i,1)}})},this.dur*1000+200)}
+  /* new settings for the same background: numbers and colours glide, anything else crossfades */
+  retune(l,r){
+    const def=l.def;if(!def||!l.cur){l.set(r.params,r.pal);return}
+    const discrete=(def.params||[]).some(q=>q.t!=='range'&&String(l.cur.params[q.k])!==String(r.params[q.k]));
+    if(!this.dur){l.set(r.params,r.pal);l.cur={params:Object.assign({},r.params),pal:clonePal(r.pal)};l.tgt=null;return}
+    if(!discrete&&!(def.cls&&def.cls.heavy)){if(l.tgt)Object.assign(l.cur.params,Object.fromEntries((def.params||[]).filter(q=>q.t!=='range').map(q=>[q.k,r.params[q.k]])));l.tgt={params:Object.assign({},r.params),pal:clonePal(r.pal)};return}
+    // crossfade from a still of the current frame
+    const c=document.createElement('canvas');c.width=l.el.width;c.height=l.el.height;
+    try{l.frame(0);c.getContext('2d').drawImage(l.el,0,0)}catch(e){}
+    const snap={el:c,frame(){},resize(){},set(){},destroy(){}};
+    l.set(r.params,r.pal);l.cur={params:Object.assign({},r.params),pal:clonePal(r.pal)};l.tgt=null;
+    const i=this.layers.indexOf(l);this.layers.splice(i,0,snap);l.born=performance.now();
+    if(!this.post){c.style.cssText=`opacity:1;transition:opacity ${this.dur}s`;l.el.after(c);requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.opacity=0}))}
+    this.drop([snap]);
+  }
+  ease(l,dt){
+    if(!l.tgt)return;const def=l.def,k=1-Math.exp(-dt/Math.max(.02,this.dur/3.5));let done=true;
+    const p=Object.assign({},l.tgt.params);
+    for(const q of def.params||[])if(q.t==='range'){const a=+l.cur.params[q.k],b=+l.tgt.params[q.k];let v=a+(b-a)*k;if(!isFinite(v)||Math.abs(b-v)<=Math.abs(q.max-q.min)*.002)v=b;else done=false;p[q.k]=v}
+    const pal={};for(const c of ['c1','c2','bg'])pal[c]=l.cur.pal[c].map((x,i)=>{const b=l.tgt.pal[c][i];let v=x+(b-x)*k;if(Math.abs(b-v)<.6)v=b;else done=false;return v});
+    l.cur={params:p,pal};
+    if(def.cls){l.acc=(l.acc||0)+dt;if(l.acc<.07&&!done)return;l.acc=0;l.set(p,{c1:pal.c1.map(Math.round),c2:pal.c2.map(Math.round),bg:pal.bg.map(Math.round)})}
+    else l.set(p,pal);
+    if(done)l.tgt=null;
+  }
   tick(dt){
+    const k=this.dur?1-Math.exp(-dt/(this.dur/3.5)):1;
+    this.speed+=(this.tSpeed-this.speed)*k;if(Math.abs(this.tSpeed-this.speed)<.002)this.speed=this.tSpeed;
+    const fx={};for(const n in this.tfx){const a=this.fx[n]??this.tfx[n];fx[n]=a+(this.tfx[n]-a)*k}this.fx=fx;
+    const top0=this.layers[this.layers.length-1];if(top0)this.ease(top0,dt);
+    if(!this.post)this.layersEl.style.filter=Math.abs((this.fx.ex||1)-1)<.005?'':`brightness(${this.fx.ex})`;
     for(const l of this.layers)l.frame(dt*this.speed);this.t+=dt;
-    if(this.post&&this.layers.length){const n=this.layers.length,top=this.layers[n-1],prev=n>1?this.layers[n-2]:null;let m=Math.min(1,(performance.now()-top.born)/1200);m=m*m*(3-2*m);
+    if(this.post&&this.layers.length){const n=this.layers.length,top=this.layers[n-1],prev=n>1?this.layers[n-2]:null;let m=this.dur?Math.min(1,(performance.now()-top.born)/(this.dur*1000)):1;m=m*m*(3-2*m);
       this.post.render(top.el,prev&&m<1?prev.el:null,m,this.fx,this.t)}
   }
   apply(s){
-    this.s=s;const r=s.bg==='media'?{entry:{id:'media'},def:{id:'media'},params:{},pal:palFor('gold')}:resolve(s);
+    this.s=s;this.dur=Math.max(0,Math.min(5,isFinite(+s.trans)?+s.trans:TRANS_DEFAULT));const r=s.bg==='media'?{entry:{id:'media'},def:{id:'media'},params:{},pal:palFor('gold')}:resolve(s);
     const key=s.bg==='media'?'media:'+media.key:r.entry.id,pk=JSON.stringify([key,r.pal,r.params]);
-    if(!this.setBg(key,r)&&pk!==this.pk){const top=this.layers[this.layers.length-1];top&&top.set(r.params,r.pal)}
-    this.pk=pk;this.speed=s.paused?0:(+s.speed||0);
-    this.fx=Object.assign({},FX_DEFAULT,s.fx||{},{ex:+s.bright||1});
-    this.layersEl.style.filter=this.post||(+s.bright||1)===1?'':`brightness(${s.bright})`;
+    if(!this.setBg(key,r)&&pk!==this.pk){const top=this.layers[this.layers.length-1];top&&s.bg!=='media'&&this.retune(top,r)}
+    this.pk=pk;this.tSpeed=s.paused?0:(+s.speed||0);
+    this.tfx=Object.assign({},FX_DEFAULT,s.fx||{},{ex:+s.bright||1});
+    if(this.fresh){this.speed=this.tSpeed;this.fx=this.tfx;this.fresh=false}
+    this.blackEl.style.transitionDuration=this.dur+'s';
     this.blackEl.classList.toggle('on',!!s.black);
   }
 }
@@ -1281,7 +1318,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!paused)fo
 requestAnimationFrame(loop);
 const fontsReady=(document.fonts?Promise.race([Promise.all(['600 40px Oswald','700 40px Oswald','700 40px Montserrat','700 40px Unbounded','700 40px "Playfair Display"'].map(f=>document.fonts.load(f).catch(()=>{}))),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{FONTV++});
 
-const DEFAULT={bg:'curtain',palBy:{},params:{},custom:{c1:'#ffb347',c2:'#fff2d0',bg:'#0b0604'},speed:1,bright:1,black:false,paused:false,aspect:'16/9'};
+const DEFAULT={bg:'curtain',palBy:{},params:{},custom:{c1:'#ffb347',c2:'#fff2d0',bg:'#0b0604'},speed:1,bright:1,black:false,paused:false,aspect:'16/9',trans:TRANS_DEFAULT};
 function loadState(){const s=Object.assign({},DEFAULT,store.get('lumen_bg_state',{}));if(!BGMAP[s.bg])s.bg=DEFAULT.bg;s.palBy=s.palBy||{};s.params=s.params||{};s.black=false;s.paused=false;return s}
 function setMedia(buf,mime,credit){media.credit=credit||'';if(media.url)URL.revokeObjectURL(media.url);media.buf=buf;media.mime=mime;media.url=URL.createObjectURL(new Blob([buf],{type:mime}));media.type=mime.startsWith('video')?'video':'image';media.key++}
 
@@ -1334,7 +1371,7 @@ async function pumpThumbs(){
   }
   thumbBusy=false;
 }
-if(/[?&]debug\b/.test(location.search))window.__lumen={BGS,BGMAP,renderThumb,defaults,palFor};
+if(/[?&]debug\b/.test(location.search))window.__lumen={BGS,BGMAP,renderThumb,defaults,palFor,stage,commit,getS:()=>S};
 function watchThumbs(root){$$('.bgc[data-id]',root).forEach(c=>{if(thumbs[c.dataset.id])return;if(thumbIO)thumbIO.observe(c);else{thumbQ.push(c.dataset.id)}});if(!thumbIO)pumpThumbs()}
 
 /* grid */
@@ -1372,7 +1409,9 @@ function markBg(){$$('.bgc[data-id]').forEach(c=>c.classList.toggle('on',c.datas
 function setParam(k,v){const cur=Object.assign({},(S.params[S.bg]||{}),{[k]:v});commit({params:Object.assign({},S.params,{[S.bg]:cur})})}
 function renderTune(){
   const box=$('#tune');
-  const common=`<div class="row" style="margin-top:18px"><label>Скорость</label><input type="range" id="tSpeed" min="0" max="2.5" step=".05"><span class="val" id="tSpeedV"></span></div>
+  const common=`<p class="lbl">Плавность перехода (смена фона и все настройки)</p>
+  <div class="row"><label>Плавность</label><input type="range" id="tTrans" min="0" max="5" step=".1"><span class="val" id="tTransV"></span></div>
+  <div class="row" style="margin-top:18px"><label>Скорость</label><input type="range" id="tSpeed" min="0" max="2.5" step=".05"><span class="val" id="tSpeedV"></span></div>
   <div class="row"><label>Яркость</label><input type="range" id="tBright" min=".3" max="1.6" step=".02"><span class="val" id="tBrightV"></span></div>
   <p class="lbl">Кинокартинка (для всех фонов)</p>
   <div class="row"><label>Свечение</label><input type="range" data-fx="bloom" min="0" max="1.5" step=".05"><span class="val"></span></div>
@@ -1410,8 +1449,10 @@ function renderTune(){
   };
   bindCommon();
 }
+const transTxt=v=>+v?(+v).toFixed(1)+' с':'Резко';
 function bindCommon(){
-  const sp=$('#tSpeed'),br=$('#tBright');
+  const sp=$('#tSpeed'),br=$('#tBright'),tr=$('#tTrans');
+  tr.value=S.trans??TRANS_DEFAULT;$('#tTransV').textContent=transTxt(tr.value);tr.oninput=()=>{commit({trans:+tr.value});$('#tTransV').textContent=transTxt(tr.value)};
   sp.value=S.speed;$('#tSpeedV').textContent=(+S.speed).toFixed(2)+'×';sp.oninput=()=>{commit({speed:+sp.value});$('#tSpeedV').textContent=(+sp.value).toFixed(2)+'×'};
   br.value=S.bright;$('#tBrightV').textContent=Math.round(S.bright*100)+'%';br.oninput=()=>{commit({bright:+br.value});$('#tBrightV').textContent=Math.round(br.value*100)+'%'};
   $$('input[data-fx]').forEach(i=>{const k=i.dataset.fx,fx=Object.assign({},FX_DEFAULT,S.fx||{});i.value=fx[k];i.nextElementSibling.textContent=Math.round(fx[k]*100)+'%';i.oninput=()=>{commit({fx:Object.assign({},FX_DEFAULT,S.fx||{},{[k]:+i.value})});i.nextElementSibling.textContent=Math.round(i.value*100)+'%'}});
@@ -1555,8 +1596,9 @@ if(NATIVE&&NATIVE.onApi){
   const fail=(status,error)=>{const e=new Error(error);e.status=status;return e};
   const catName=c=>(CATS.find(x=>x[0]===c)||[])[1]||c;
   const apiStatus=()=>{
-    if(S.bg==='media')return{background:'media',name:'Своё фото/видео',category:null,palette:null,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright};
-    const r=resolve(S);return{background:r.entry.id,name:r.entry.name,category:r.entry.cat,palette:r.pid,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright};
+    const tr=+(S.trans??TRANS_DEFAULT);
+    if(S.bg==='media')return{background:'media',name:'Своё фото/видео',category:null,palette:null,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright,transition:tr};
+    const r=resolve(S);return{background:r.entry.id,name:r.entry.name,category:r.entry.cat,palette:r.pid,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright,transition:tr};
   };
   const coerce=(def,params)=>{const out={};if(!params||typeof params!=='object')return out;
     for(const q of def.params||[]){if(!(q.k in params))continue;const v=params[q.k];
@@ -1590,6 +1632,7 @@ if(NATIVE&&NATIVE.onApi){
     pause:({on})=>{commit({paused:on===undefined?!S.paused:!!on});return apiStatus()},
     speed:({value})=>{if(value===undefined||!isFinite(value))throw fail(400,'value — число от 0 до 2.5');commit({speed:clamp(value,0,2.5)});renderTune();return apiStatus()},
     bright:({value})=>{if(value===undefined||!isFinite(value))throw fail(400,'value — число от 0.3 до 1.6');commit({bright:clamp(value,.3,1.6)});renderTune();return apiStatus()},
+    transition:({value})=>{if(value===undefined||!isFinite(value))throw fail(400,'value — число секунд от 0 до 5');commit({trans:Math.round(clamp(value,0,5)*10)/10});renderTune();return apiStatus()},
     palette:({id})=>{if(S.bg==='media')throw fail(409,'Для своего фото/видео палитры нет');if(!PALS[id]&&id!=='custom')throw fail(400,'Нет такой палитры');
       commit({palBy:Object.assign({},S.palBy,{[S.bg]:id})});renderTune();return apiStatus()}
   };

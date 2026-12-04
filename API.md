@@ -34,9 +34,10 @@ HTTP API для управления Lumen из локальной сети: п�
 Что сейчас на экране.
 ```json
 {"background":"p_word_amen","name":"Аминь","category":"word","palette":"crimson",
- "black":false,"paused":false,"speed":1,"brightness":1,
+ "black":false,"paused":false,"speed":1,"brightness":1,"transition":1.2,
  "output":{"open":false,"display":null,"label":null}}
 ```
+- `transition` (с Lumen 1.2.0) — плавность перехода в секундах, от 0 до 5. Столько длятся смена фона, изменение настроек и цвета, включение чёрного экрана, пауза и изменение скорости и яркости. `0` — резко.
 - `background` — id фона, или `media`, если стоит своё фото или видео (тогда `category` и `palette` равны `null`).
 - `output` — открыт ли вывод на второй экран.
 
@@ -105,9 +106,20 @@ HTTP API для управления Lumen из локальной сети: п�
 | `POST /api/v1/pause` | `on`: как выше | Пауза анимации |
 | `POST /api/v1/speed` | `value`: 0…2.5 | Скорость |
 | `POST /api/v1/brightness` | `value`: 0.3…1.6 | Яркость |
+| `POST /api/v1/transition` | `value`: 0…5 (секунды, шаг 0.1) | Плавность перехода (с Lumen 1.2.0). Неверное значение → `400` |
 | `POST /api/v1/palette` | `id`: id палитры или `custom` | Палитра текущего фона (`409` для своего фото/видео) |
 
 Пример: `curl -X POST -H "X-Lumen-Key: 123456" "http://192.168.1.20:47800/api/v1/black?on=1"`
+
+Плавность 2.5 секунды:
+```bash
+curl -X POST -H "X-Lumen-Key: 123456" -H "Content-Type: application/json" \
+  -d '{"value":2.5}' http://192.168.1.20:47800/api/v1/transition
+```
+```json
+{"background":"glowcross","name":"Светящийся крест","category":"symbol","palette":"gold",
+ "black":false,"paused":false,"speed":1,"brightness":1,"transition":2.5}
+```
 
 ## Экраны
 
@@ -151,4 +163,4 @@ HTTP API для управления Lumen из локальной сети: п�
 ## История API
 
 - **v1** (Lumen 1.1.0): первая версия. Пульт, фоны, варианты, экраны, NDI.
-- **v1, Lumen 1.2.0:** без несовместимых изменений. В `/backgrounds` добавлены поля `variant` и `base`, фонов стало больше тысячи (id `v_...`), палитр — 17.
+- **v1, Lumen 1.2.0:** без несовместимых изменений. В `/backgrounds` добавлены поля `variant` и `base`, фонов стало больше тысячи (id `v_...`), палитр — 17. Новый путь `POST /api/v1/transition` и поле `transition` в `/status`.
