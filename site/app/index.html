@@ -1596,9 +1596,9 @@ if(NATIVE&&NATIVE.onApi){
   const fail=(status,error)=>{const e=new Error(error);e.status=status;return e};
   const catName=c=>(CATS.find(x=>x[0]===c)||[])[1]||c;
   const apiStatus=()=>{
-    const tr=+(S.trans??TRANS_DEFAULT);
-    if(S.bg==='media')return{background:'media',name:'Своё фото/видео',category:null,palette:null,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright,transition:tr};
-    const r=resolve(S);return{background:r.entry.id,name:r.entry.name,category:r.entry.cat,palette:r.pid,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright,transition:tr};
+    const tr=+(S.trans??TRANS_DEFAULT),fx=Object.assign({},FX_DEFAULT,S.fx||{});
+    if(S.bg==='media')return{background:'media',name:'Своё фото/видео',category:null,palette:null,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright,transition:tr,fx,params:{},custom:Object.assign({},S.custom)};
+    const r=resolve(S);return{background:r.entry.id,name:r.entry.name,category:r.entry.cat,palette:r.pid,black:!!S.black,paused:!!S.paused,speed:+S.speed,brightness:+S.bright,transition:tr,fx,params:Object.assign({},r.params),custom:Object.assign({},S.custom)};
   };
   const coerce=(def,params)=>{const out={};if(!params||typeof params!=='object')return out;
     for(const q of def.params||[]){if(!(q.k in params))continue;const v=params[q.k];
@@ -1632,6 +1632,18 @@ if(NATIVE&&NATIVE.onApi){
     pause:({on})=>{commit({paused:on===undefined?!S.paused:!!on});return apiStatus()},
     speed:({value})=>{if(value===undefined||!isFinite(value))throw fail(400,'value — число от 0 до 2.5');commit({speed:clamp(value,0,2.5)});renderTune();return apiStatus()},
     bright:({value})=>{if(value===undefined||!isFinite(value))throw fail(400,'value — число от 0.3 до 1.6');commit({bright:clamp(value,.3,1.6)});renderTune();return apiStatus()},
+    fx:(a)=>{const lim={bloom:1.5,grain:1,vig:1},patch={};
+      for(const k in lim){if(a[k]===undefined||a[k]===null||a[k]==='')continue;const n=Number(a[k]);if(!isFinite(n))throw fail(400,`${k} — число от 0 до ${lim[k]}`);patch[k]=clamp(n,0,lim[k])}
+      if(!Object.keys(patch).length)throw fail(400,'Нужен хотя бы один из: bloom, grain, vig');
+      commit({fx:Object.assign({},FX_DEFAULT,S.fx||{},patch)});renderTune();return apiStatus()},
+    params:({params})=>{if(S.bg==='media')throw fail(409,'У своего фото/видео нет настроек');
+      if(typeof params==='string'){try{params=JSON.parse(params)}catch(e){throw fail(400,'params — объект JSON')}}
+      if(!params||typeof params!=='object')throw fail(400,'params — объект JSON');
+      const r=resolve(S),pr=coerce(r.def,params);if(!Object.keys(pr).length)throw fail(400,'Ни одного известного параметра. Список — в /backgrounds');
+      commit({params:Object.assign({},S.params,{[S.bg]:Object.assign({},S.params[S.bg]||{},pr)})});renderTune();return apiStatus()},
+    custom:(a)=>{const patch={};for(const k of ['c1','c2','bg']){if(a[k]===undefined)continue;if(!/^#[0-9a-fA-F]{6}$/.test(String(a[k])))throw fail(400,`${k} — цвет вида #ffaa00`);patch[k]=String(a[k]).toLowerCase()}
+      if(!Object.keys(patch).length)throw fail(400,'Нужен хотя бы один из: c1, c2, bg');
+      const p={custom:Object.assign({},S.custom,patch)};if(S.bg!=='media')p.palBy=Object.assign({},S.palBy,{[S.bg]:'custom'});commit(p);renderTune();return apiStatus()},
     transition:({value})=>{if(value===undefined||!isFinite(value))throw fail(400,'value — число секунд от 0 до 5');commit({trans:Math.round(clamp(value,0,5)*10)/10});renderTune();return apiStatus()},
     palette:({id})=>{if(S.bg==='media')throw fail(409,'Для своего фото/видео палитры нет');if(!PALS[id]&&id!=='custom')throw fail(400,'Нет такой палитры');
       commit({palBy:Object.assign({},S.palBy,{[S.bg]:id})});renderTune();return apiStatus()}

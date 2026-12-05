@@ -172,6 +172,9 @@ function createRemoteApi({ app, getMainWin, ipcMain, displays, openOutput, close
       if (p === '/api/v1/speed') return send(res, 200, await ask('speed', { value: num(arg('value')) }));
       if (p === '/api/v1/brightness') return send(res, 200, await ask('bright', { value: num(arg('value')) }));
       if (p === '/api/v1/transition') return send(res, 200, await ask('transition', { value: num(arg('value')) }));
+      if (p === '/api/v1/fx') return send(res, 200, await ask('fx', { bloom: arg('bloom'), grain: arg('grain'), vig: arg('vig') }));
+      if (p === '/api/v1/params') return send(res, 200, await ask('params', { params: arg('params') }));
+      if (p === '/api/v1/custom') return send(res, 200, await ask('custom', { c1: arg('c1'), c2: arg('c2'), bg: arg('bg') }));
       if (p === '/api/v1/palette') return send(res, 200, await ask('palette', { id: arg('id') }));
       if (p === '/api/v1/output/open') {
         const list = displays();
