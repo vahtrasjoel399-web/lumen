@@ -246,6 +246,8 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (!mainWin) createMain(); });
 });
 
+app.on('before-quit', () => { if (ndi) ndi.stop(); });
+
 app.on('window-all-closed', () => {
   if (ndi) ndi.stop();
   if (process.platform !== 'darwin') app.quit();
