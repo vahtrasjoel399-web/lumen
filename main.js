@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, dialog, shell, powerSaveBlocker, Menu, net } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, dialog, shell, powerSaveBlocker, Menu, net, Tray, nativeImage, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
@@ -81,7 +81,27 @@ function ndiApply(patch) {
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => { if (mainWin) { if (mainWin.isMinimized()) mainWin.restore(); mainWin.focus(); } });
+app.on('second-instance', showMain);
+
+/* The close button only hides Lumen (taskbar on Windows, Dock on Mac): NDI, the second screen and the phone
+   remote keep running, and everything is exactly as it was when you open it again. Quit: tray icon → «Выйти»,
+   Cmd+Q on Mac. */
+let quitting = false, tray = null;
+function showMain() { if (!mainWin) { createMain(); return; } if (mainWin.isMinimized()) mainWin.restore(); mainWin.show(); mainWin.focus(); }
+function quitApp() { quitting = true; app.quit(); }
+function setupTray() {
+  try {
+    const img = nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png'));
+    tray = new Tray(img.isEmpty() ? img : img.resize({ width: process.platform === 'darwin' ? 18 : 16, height: process.platform === 'darwin' ? 18 : 16 }));
+    tray.setToolTip('Lumen — фоны для служения');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Открыть Lumen', click: showMain },
+      { type: 'separator' },
+      { label: 'Выйти из Lumen', click: quitApp }
+    ]));
+    tray.on('click', showMain);
+  } catch (e) { tray = null; }
+}
 
 function webPrefs() {
   return { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false };
@@ -99,6 +119,11 @@ function createMain() {
   mainWin.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  mainWin.on('close', (e) => {
+    if (quitting) return;
+    e.preventDefault();
+    if (process.platform === 'darwin') mainWin.hide(); else mainWin.minimize();
   });
   mainWin.on('closed', () => { mainWin = null; if (outWin) outWin.close(); if (ndi) ndi.stop(); });
 }
@@ -243,10 +268,13 @@ app.whenReady().then(() => {
     outputInfo
   });
   remoteApi.start();
-  app.on('activate', () => { if (!mainWin) createMain(); });
+  setupTray();
+  powerMonitor.on('shutdown', () => { quitting = true; });
+  app.on('activate', showMain);
 });
 
-app.on('before-quit', () => { if (ndi) ndi.stop(); });
+app.on('before-quit', () => { quitting = true; if (ndi) ndi.stop(); });
+app.on('session-end', () => { quitting = true; });
 
 app.on('window-all-closed', () => {
   if (ndi) ndi.stop();

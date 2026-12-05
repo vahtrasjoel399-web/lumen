@@ -518,15 +518,41 @@ class Names{
   }
   setParams(p,pal){this.p=p;this.pal=pal;this.key=''}
   update(){}
-  trace(L,cx,cy,h,sym,N){
-    const o=SHAPE_C[sym]||[0,0],xs=new Float32Array(N+1),ys=new Float32Array(N+1),cum=new Float32Array(N+1);
-    for(let i=0;i<=N;i++){
-      const a=-(i%N)/N*Math.PI*2+Math.PI/2,dx=Math.cos(a),dy=Math.sin(a);let lo=0,hi=3;
-      for(let j=0;j<24;j++){const m=(lo+hi)/2;if(sdShape(o[0]+m*dx,o[1]+m*dy,sym)<L)lo=m;else hi=m}
-      xs[i]=cx+(o[0]+lo*dx)*h;ys[i]=cy-(o[1]+lo*dy)*h;if(i)cum[i]=cum[i-1]+Math.hypot(xs[i]-xs[i-1],ys[i]-ys[i-1]);
+  /* walk exactly along the level line sd=L of the shape (the old version shot rays from the centre, which for a
+     cross hit the line several times and made the letter path jump back and forth in the corners) */
+  trace(L,cx,cy,h,sym){
+    const o=SHAPE_C[sym]||[0,0],sd=(x,y)=>sdShape(x,y,sym)-L,e=1e-4;
+    const grad=(x,y)=>{const gx=sd(x+e,y)-sd(x-e,y),gy=sd(x,y+e)-sd(x,y-e),n=Math.hypot(gx,gy)||1;return[gx/n,gy/n]};
+    let hi=3;while(hi>0&&sd(o[0],o[1]+hi)>0)hi-=.01;let lo=hi,up=hi+.01;
+    for(let k=0;k<30;k++){const m=(lo+up)/2;if(sd(o[0],o[1]+m)>0)up=m;else lo=m}
+    const sx=o[0],sy=o[1]+(lo+up)/2,step=Math.max(.0012,Math.min(.004,(L+.2)*.01));
+    const X=[sx],Y=[sy];let x=sx,y=sy,went=0;
+    for(let it=0;it<9000;it++){
+      let [gx,gy]=grad(x,y);x+=gy*step;y+=-gx*step;
+      for(let k=0;k<3;k++){const d=sd(x,y);if(Math.abs(d)<1e-6)break;[gx,gy]=grad(x,y);x-=gx*d;y-=gy*d}
+      went+=step;X.push(x);Y.push(y);
+      if(went>step*30&&Math.hypot(x-sx,y-sy)<step*1.5)break;
     }
+    X.push(sx);Y.push(sy);const N=X.length-1,xs=new Float32Array(N+1),ys=new Float32Array(N+1),cum=new Float32Array(N+1);
+    for(let i=0;i<=N;i++){xs[i]=cx+X[i]*h;ys[i]=cy-Y[i]*h;if(i)cum[i]=cum[i-1]+Math.hypot(xs[i]-xs[i-1],ys[i]-ys[i-1])}
     return{xs,ys,cum,len:cum[N],N};
   }
+  /* inner corners of a ring get a small round so letters can pass them; outer corners stay sharp */
+  concave(P,rad){
+    const L=P.len;if(L<10||rad<1)return P;const ds=Math.max(1,rad/6),M=Math.max(32,Math.round(L/ds)),st=L/M;
+    let xs=new Float32Array(M),ys=new Float32Array(M);let j=0;
+    for(let i=0;i<M;i++){const s=i*st;while(j<P.N-1&&P.cum[j+1]<s)j++;const seg=(P.cum[j+1]-P.cum[j])||1,f=Math.min(1,(s-P.cum[j])/seg);xs[i]=P.xs[j]+(P.xs[j+1]-P.xs[j])*f;ys[i]=P.ys[j]+(P.ys[j+1]-P.ys[j])*f}
+    let A=0;for(let i=0;i<M;i++){const k=(i+1)%M;A+=xs[i]*ys[k]-xs[k]*ys[i]}const sg=Math.sign(A)||1,win=Math.max(1,Math.round(rad/st));
+    for(let it=0;it<8;it++){const nx=xs.slice(),ny=ys.slice();
+      for(let i=0;i<M;i++){const a=(i-win+M)%M,b=(i+win)%M,cr=(xs[i]-xs[a])*(ys[b]-ys[i])-(ys[i]-ys[a])*(xs[b]-xs[i]);
+        if(cr*sg>=0)continue;let sx=0,sy=0;for(let k=-win;k<=win;k++){const q=(i+k+M)%M;sx+=xs[q];sy+=ys[q]}nx[i]=sx/(2*win+1);ny[i]=sy/(2*win+1)}
+      xs=nx;ys=ny}
+    const X=new Float32Array(M+1),Y=new Float32Array(M+1),C=new Float32Array(M+1);
+    for(let i=0;i<=M;i++){X[i]=xs[i%M];Y[i]=ys[i%M];if(i)C[i]=C[i-1]+Math.hypot(X[i]-X[i-1],Y[i]-Y[i-1])}
+    return{xs:X,ys:Y,cum:C,len:C[M],N:M};
+  }
+  at(R,s){const c=R.cum,L=R.len;s=((s%L)+L)%L;let lo=0,hi=R.N;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}
+    const seg=(c[lo+1]-c[lo])||1,f=(s-c[lo])/seg;return[R.xs[lo]+(R.xs[lo+1]-R.xs[lo])*f,R.ys[lo]+(R.ys[lo+1]-R.ys[lo])*f]}
   glyph(ch){
     let g=this.gc.get(ch);if(g)return g;
     const tc=this.tc;tc.font=this.font;const w=Math.max(1,tc.measureText(ch).width),H=Math.ceil(this.fs*1.4);
@@ -546,26 +572,35 @@ class Names{
       const lh=fs*1.3;let r=0;for(let y=lh*.6;y<h+lh;y+=lh,r++)this.rows.push({y,str:unit(names[r%names.length]),dir:r%2?1:-1,spd:.5+((r*37)%10)/20,k:r});
     }else{
       const maxL=Math.hypot(w/2,h/2)/h+this.gap,N=Math.max(240,Math.min(1400,(w+h)/2|0)),lim=p.style==='outline'?6:999;
-      for(let k=0;k<lim;k++){const L=this.gap*(k+.7);if(L>maxL)break;this.rings.push(Object.assign(this.trace(L,cx,cy,h,sym,N),{k,str:unit(names[k%names.length]),dir:k%2?1:-1,spd:.45+((k*53)%10)/22}))}
-      this.shape=this.trace(0,cx,cy,h,sym,N);
+      for(let k=0;k<lim;k++){const L=this.gap*(k+1);if(L>maxL)break;this.rings.push(Object.assign(this.concave(this.trace(L,cx,cy,h,sym),fs*.7),{k,str:unit(names[k%names.length]),dir:k%2?1:-1,spd:.45+((k*53)%10)/22}))}
+      this.shape=this.trace(.0005,cx,cy,h,sym);
     }
     for(const R of[...this.rings,...this.rows]){R.cw=[...R.str].map(ch=>this.glyph(ch).w);R.chars=[...R.str];R.uw=R.cw.reduce((a,b)=>a+b,0)}
+    // a ring holds a whole number of name units: spacing is stretched slightly so the loop has no seam
+    for(const R of this.rings){if(R.uw<1||R.len<10){R.reps=0;continue}R.reps=Math.max(1,Math.floor(R.len/R.uw));R.sc=R.len/(R.reps*R.uw);R.x0=[];let a=0;for(const w0 of R.cw){R.x0.push(a);a+=w0}}
   }
   hl(k,m,t){if(!this.p.hl)return .85;const h=Math.abs(Math.sin(k*12.9898+m*78.233)*43758.5453)%1;return h>.82?1.25+.35*Math.sin(t*1.7+h*40):.6+.15*Math.sin(t*.6+h*10)}
+  /* letters follow the exact shape (sharp corners stay sharp). Where two parts of a ring meet in an inner
+     corner, letters that would land on each other fade out smoothly and come back once they are clear. */
   runPath(R,off,base,t,w,h){
-    const tc=this.tc,L=R.len,uw=R.uw,cw=R.cw,ch=R.chars,n=cw.length;if(L<10||uw<1)return;
-    const m0=Math.floor(off/uw);let s=m0*uw-off,ci=0,u=0,pi=0;const xs=R.xs,ys=R.ys,cum=R.cum,N=R.N,fs=this.fs;
-    while(s<L){
-      const w0=cw[ci],sc=s+w0/2;
-      if(sc>=0&&ch[ci]!==' '){
-        while(pi<N-1&&cum[pi+1]<sc)pi++;
-        const seg=(cum[pi+1]-cum[pi])||1,f=Math.min(1,(sc-cum[pi])/seg),x=xs[pi]+(xs[pi+1]-xs[pi])*f,y=ys[pi]+(ys[pi+1]-ys[pi])*f;
-        if(x>-fs&&x<w+fs&&y>-fs&&y<h+fs){
-          const ang=Math.atan2(ys[pi+1]-ys[pi],xs[pi+1]-xs[pi]),c=Math.cos(ang),sn=Math.sin(ang),g=this.glyph(ch[ci]);
-          tc.globalAlpha=Math.min(1,base*this.hl(R.k,m0+u,t));tc.setTransform(c,sn,-sn,c,x,y);tc.drawImage(g.c,-g.w/2-1,-g.H/2);
-        }
-      }
-      s+=w0;ci++;if(ci>=n){ci=0;u++}
+    if(!R.reps)return;const tc=this.tc,fs=this.fs,n=R.cw.length,sc=R.sc,uws=R.uw*sc,L=R.len,P=[];
+    for(let u=0;u<R.reps;u++)for(let ci=0;ci<n;ci++){
+      if(R.chars[ci]===' '||R.chars[ci]===' ')continue;
+      const s0=u*uws+R.x0[ci]*sc-off,ww=R.cw[ci]*sc,a=this.at(R,s0),b=this.at(R,s0+ww);
+      P.push({x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,ang:Math.atan2(b[1]-a[1],b[0]-a[0]),s:(((s0+ww/2)%L)+L)%L,ci,u,f:1});
+    }
+    // real overlap test between letter boxes (oriented rectangles); fade by how deep they overlap
+    const cell=fs*1.2,grid=new Map(),k=(x,y)=>(x<<16)^y,hh=fs*.34;
+    for(const q of P){q.hw=R.cw[q.ci]*sc*.44;q.c=Math.cos(q.ang);q.sn=Math.sin(q.ang);const key=k(Math.floor(q.x/cell),Math.floor(q.y/cell));let a=grid.get(key);if(!a)grid.set(key,a=[]);a.push(q)}
+    const proj=(b,ax,ay)=>Math.abs(b.hw*(b.c*ax+b.sn*ay))+Math.abs(hh*(-b.sn*ax+b.c*ay));
+    const pen=(A,B)=>{const dx=B.x-A.x,dy=B.y-A.y;let m=1e9;for(const [ax,ay] of [[A.c,A.sn],[-A.sn,A.c],[B.c,B.sn],[-B.sn,B.c]]){const o=proj(A,ax,ay)+proj(B,ax,ay)-Math.abs(dx*ax+dy*ay);if(o<=0)return 0;if(o<m)m=o}return m};
+    for(const q of P){const gx=Math.floor(q.x/cell),gy=Math.floor(q.y/cell);let pm=0;
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const a=grid.get(k(gx+dx,gy+dy));if(!a)continue;for(const o of a){if(o===q)continue;const v=pen(q,o);if(v>pm)pm=v}}
+      if(pm>fs*.06){const v=Math.max(0,Math.min(1,1-(pm-fs*.06)/(fs*.24)));q.f=v*v*(3-2*v)}}
+    for(const q of P){
+      if(q.f<.02||q.x<-fs||q.x>w+fs||q.y<-fs||q.y>h+fs)continue;
+      const c=Math.cos(q.ang),sn=Math.sin(q.ang),g=this.glyph(R.chars[q.ci]);
+      tc.globalAlpha=Math.min(1,base*this.hl(R.k,q.u,t))*q.f;tc.setTransform(c,sn,-sn,c,q.x,q.y);tc.drawImage(g.c,-g.w/2-1,-g.H/2);
     }
   }
   runRow(R,off,t,w){
@@ -598,6 +633,26 @@ class Names{
     ctx.globalCompositeOperation='source-over';
   }
 }
+/* clean text outlines: strokeText draws every contour of variable fonts, so overlapping parts of letters
+   show inner lines. Instead: fill the text as a mask, grow it by lw and cut the original out. */
+const RING=new Map();
+function textRing(word,font,lw,col){
+  const key=word+'|'+font+'|'+(lw|0)+'|'+(col?col.join(','):'');let r=RING.get(key);if(r)return r;
+  if(RING.size>160)RING.clear();
+  let base=col?textRing(word,font,lw,null):null;
+  if(!base){
+    const m=document.createElement('canvas'),mx=m.getContext('2d');mx.font=font;const fs=parseFloat((font.match(/(\d+(?:\.\d+)?)px/)||[0,40])[1]);
+    const pad=Math.ceil(lw*2+4),tw=Math.ceil(mx.measureText(word).width),W=tw+pad*2,H=Math.ceil(fs*1.6)+pad*2;
+    m.width=W;m.height=H;mx.font=font;mx.textBaseline='middle';mx.fillStyle='#fff';mx.fillText(word,pad,H/2);
+    const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    for(const k of [1,.5])for(let i=0;i<24;i++){const a=i/24*Math.PI*2;x.drawImage(m,Math.cos(a)*lw*k,Math.sin(a)*lw*k)}
+    x.globalCompositeOperation='destination-out';x.drawImage(m,0,0);x.globalCompositeOperation='source-over';
+    base={c,w:W,h:H,pad,tw};if(!col){RING.set(key,base);return base}
+  }
+  const c=document.createElement('canvas');c.width=base.w;c.height=base.h;const x=c.getContext('2d');x.drawImage(base.c,0,0);
+  x.globalCompositeOperation='source-in';x.fillStyle=rgba(col,1);x.fillRect(0,0,c.width,c.height);
+  r=Object.assign({},base,{c});RING.set(key,r);return r;
+}
 class GlowWord{
   static heavy=true;
   constructor(){this.b=document.createElement('canvas');this.bc=this.b.getContext('2d');this.d=[];for(let i=0;i<70;i++)this.d.push({x:rnd(),y:rnd(),v:.005+rnd()*.02,s:.5+rnd()*1.5,ph:rnd()*6.28})}
@@ -616,7 +671,8 @@ class GlowWord{
     ctx.font=`700 ${fs}px ${ff}`;ctx.textAlign='center';ctx.textBaseline='middle';const cx=w/2,cy=h/2+fs*.04,tw=mw*fs/100;
     const pulse=.85+.15*Math.sin(t*1.2);
     if(p.style==='glow'){ctx.shadowColor=rgba(pal.c1,1);ctx.shadowBlur=fs*.45*pulse;ctx.fillStyle=rgba(pal.c2,.95);ctx.fillText(word,cx,cy);ctx.shadowBlur=fs*.15;ctx.fillText(word,cx,cy)}
-    else if(p.style==='outline'){ctx.shadowColor=rgba(pal.c1,1);ctx.shadowBlur=fs*.3*pulse;ctx.strokeStyle=rgba(pal.c2,1);ctx.lineWidth=Math.max(1,fs*.022);ctx.strokeText(word,cx,cy);ctx.shadowBlur=0;ctx.strokeText(word,cx,cy)}
+    else if(p.style==='outline'){const rg=textRing(word,ctx.font,Math.max(1.5,fs*.024),pal.c2),x0=cx-rg.tw/2-rg.pad,y0=cy-rg.h/2;
+      ctx.shadowColor=rgba(pal.c1,1);ctx.shadowBlur=fs*.3*pulse;ctx.drawImage(rg.c,x0,y0);ctx.shadowBlur=0;ctx.drawImage(rg.c,x0,y0)}
     else if(p.style==='sweep'){
       ctx.fillStyle=rgba(pal.c1,.22);ctx.fillText(word,cx,cy);
       const pos=((t*.18)%1.8)-.4,cl=v=>Math.max(0,Math.min(1,v));const lg=ctx.createLinearGradient(cx-tw/2,0,cx+tw/2,0);
@@ -644,7 +700,7 @@ class WordPattern{
       for(let x=((off%uw)+uw)%uw-uw;x<w;x+=uw){
         const i=Math.round((x-off)/uw),wave=Math.pow(.5+.5*Math.sin(x/w*3.5-t*.9+r*.55),6),a=.1+.9*wave,col=mixA(pal.c1,pal.c2,wave);
         const outline=p.style==='outline'||(p.style==='mix'&&(i+r)%2);
-        if(outline){ctx.strokeStyle=rgba(col,a);ctx.strokeText(word,x,y)}else{ctx.fillStyle=rgba(col,a);ctx.fillText(word,x,y)}
+        if(outline){const q=Math.round(wave*8)/8,rg=textRing(word,ctx.font,Math.max(1.5,fs*.032),mixA(pal.c1,pal.c2,q).map(Math.round));ctx.globalAlpha=a;ctx.drawImage(rg.c,x-rg.pad,y-rg.h/2);ctx.globalAlpha=1}else{ctx.fillStyle=rgba(col,a);ctx.fillText(word,x,y)}
       }
     }
   }
@@ -1266,7 +1322,9 @@ class Stage{
     this.drop(this.layers.slice(0,-1));
     return true;
   }
-  drop(old){setTimeout(()=>{old.forEach(o=>{const i=this.layers.indexOf(o);if(i>-1){o.destroy&&o.destroy();o.el.remove();this.layers.splice(i,1)}})},this.dur*1000+200)}
+  alpha(l){if(!this.dur)return 1;let m=Math.min(1,Math.max(0,(performance.now()-l.born)/(this.dur*1000)));return m*m*(3-2*m)}
+  drop(old){const chk=()=>{const top=this.layers[this.layers.length-1];if(top&&this.alpha(top)<1&&this.layers.length>1){setTimeout(chk,150);return}
+    old.forEach(o=>{const i=this.layers.indexOf(o);if(i>-1&&i<this.layers.length-1){o.destroy&&o.destroy();o.el.remove();this.layers.splice(i,1)}})};setTimeout(chk,this.dur*1000+200)}
   /* new settings for the same background: numbers and colours glide, anything else crossfades */
   retune(l,r){
     const def=l.def;if(!def||!l.cur){l.set(r.params,r.pal);return}
@@ -1276,7 +1334,7 @@ class Stage{
     // crossfade from a still of the current frame
     const c=document.createElement('canvas');c.width=l.el.width;c.height=l.el.height;
     try{l.frame(0);c.getContext('2d').drawImage(l.el,0,0)}catch(e){}
-    const snap={el:c,frame(){},resize(){},set(){},destroy(){}};
+    const snap={el:c,frame(){},resize(){},set(){},destroy(){},born:l.born};
     l.set(r.params,r.pal);l.cur={params:Object.assign({},r.params),pal:clonePal(r.pal)};l.tgt=null;
     const i=this.layers.indexOf(l);this.layers.splice(i,0,snap);l.born=performance.now();
     if(!this.post){c.style.cssText=`opacity:1;transition:opacity ${this.dur}s`;l.el.after(c);requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.opacity=0}))}
@@ -1299,8 +1357,19 @@ class Stage{
     const top0=this.layers[this.layers.length-1];if(top0)this.ease(top0,dt);
     if(!this.post)this.layersEl.style.filter=Math.abs((this.fx.ex||1)-1)<.005?'':`brightness(${this.fx.ex})`;
     for(const l of this.layers)l.frame(dt*this.speed);this.t+=dt;
-    if(this.post&&this.layers.length){const n=this.layers.length,top=this.layers[n-1],prev=n>1?this.layers[n-2]:null;let m=this.dur?Math.min(1,(performance.now()-top.born)/(this.dur*1000)):1;m=m*m*(3-2*m);
-      this.post.render(top.el,prev&&m<1?prev.el:null,m,this.fx,this.t)}
+    if(this.post&&this.layers.length){
+      const n=this.layers.length,top=this.layers[n-1],m=this.alpha(top);let under=null;
+      if(n>1&&m<1){
+        // everything under the incoming layer, blended live as it is right now: a new switch in the middle
+        // of a transition starts from exactly what is on screen, never from a jump
+        let i=n-2;while(i>0&&this.alpha(this.layers[i])<1)i--;
+        if(i===n-2)under=this.layers[n-2].el;
+        else{const cv=this.comp||(this.comp=document.createElement('canvas'));if(cv.width!==this.pc.width||cv.height!==this.pc.height){cv.width=this.pc.width;cv.height=this.pc.height}
+          const x=cv.getContext('2d');x.globalAlpha=1;x.globalCompositeOperation='source-over';
+          for(let j=i;j<n-1;j++){x.globalAlpha=j===i?1:this.alpha(this.layers[j]);try{x.drawImage(this.layers[j].el,0,0,cv.width,cv.height)}catch(e){}}
+          x.globalAlpha=1;under=cv}
+      }
+      this.post.render(top.el,under,m,this.fx,this.t)}
   }
   apply(s){
     this.s=s;this.dur=Math.max(0,Math.min(5,isFinite(+s.trans)?+s.trans:TRANS_DEFAULT));const r=s.bg==='media'?{entry:{id:'media'},def:{id:'media'},params:{},pal:palFor('gold')}:resolve(s);
@@ -1372,7 +1441,7 @@ async function pumpThumbs(){
   }
   thumbBusy=false;
 }
-if(/[?&]debug\b/.test(location.search))window.__lumen={BGS,BGMAP,renderThumb,defaults,palFor,stage,commit,getS:()=>S};
+if(/[?&]debug\b/.test(location.search))window.__lumen={BGS,BGMAP,renderThumb,defaults,palFor,createLayer,stage,commit,getS:()=>S};
 function watchThumbs(root){$$('.bgc[data-id]',root).forEach(c=>{if(thumbs[c.dataset.id])return;if(thumbIO)thumbIO.observe(c);else{thumbQ.push(c.dataset.id)}});if(!thumbIO)pumpThumbs()}
 
 /* grid */

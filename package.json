@@ -25,6 +25,7 @@
       "preload.js",
       "remote-api.js",
       "ndi-output.js",
+      "build/icon.png",
       "site/app/**/*"
     ],
     "directories": {
